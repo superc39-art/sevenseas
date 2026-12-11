@@ -583,6 +583,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
           <div class="optrow"><span>버티기 보상 · 막아내면 생산 ×2</span><button type="button" class="chipbtn" data-exp="hold" aria-pressed="false">꺼짐</button></div>
           <div class="optrow"><span>과밀 손실 · 최대 병력 초과분 감소</span><button type="button" class="chipbtn" data-exp="pack" aria-pressed="false">꺼짐</button></div>
           <div class="optrow"><span>빈집 응징 · 비운 거점을 적이 노림</span><button type="button" class="chipbtn" data-exp="raid" aria-pressed="false">꺼짐</button></div>
+          <div class="optrow"><span>큰 함대 감속 · 많이 실을수록 느림</span><button type="button" class="chipbtn" data-exp="big" aria-pressed="false">꺼짐</button></div>
           <div class="optrow"><span>속도 0.85배</span><button type="button" class="chipbtn" data-exp="slow" aria-pressed="false">꺼짐</button></div>
         </div>
         <p class="note-plain small">켜면 모든 화면 오른쪽에 메모 버튼이 생겨요. 메모는 그때 화면과 전황이 함께 저장되고, 처음 화면의 개발 메모에서 한꺼번에 복사할 수 있어요.</p>
@@ -1085,6 +1086,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   // per-mission special rules; part 1 and free battle have none
   let RULES = {};
   const REEF_MAX = 50;
+  const reefMax = () => RULES.reefMax || REEF_MAX;   // a mission can set its own limit for narrows
   // night (밤): the whole sea is dark; you see around your strongholds, your fleets (more ships, more lookouts) and lantern buoys
   let buoys = [], scoutFrom = null, camps = [];
   const inFog = (x, y) => !!RULES.night || (RULES.fog || []).some(([fx, fy, fr]) => Math.hypot(x - fx, y - fy) < fr);
@@ -1662,7 +1664,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   }
   function pathFor(from, to, o, amt = 0) {
     const mul = baseMul(from, o);
-    return buildPath(dijkstra(o, from, mul, amt > REEF_MAX && !!RULES.reefs), to, mul * (race(o).id === 'merchant' && to.owner === o ? 1.7 : 1), o);
+    return buildPath(dijkstra(o, from, mul, amt > reefMax() && !!RULES.reefs), to, mul * (race(o).id === 'merchant' && to.owner === o ? 1.7 : 1), o);
   }
 
   // ---------- fort cannons ----------
@@ -1925,7 +1927,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       const want = Math.round(((e.amtNow || e.amt) + (e.esc ? (gst.escaped || 0) * e.esc : 0)) * moK), keep = n.count;   // free: the raid comes from a fleet offshore and doesn't drain the stronghold
       n.count = Math.max(n.count, want + 6);
       let path = pathFor(n, to, n.owner, want), amt = want;
-      if (!path && RULES.reefs) { path = pathFor(n, to, n.owner, 0); amt = Math.min(amt, REEF_MAX); }
+      if (!path && RULES.reefs) { path = pathFor(n, to, n.owner, 0); amt = Math.min(amt, reefMax()); }
       if (path) { raidLaunch = true; if (launchAmt(n, to, n.owner, amt, path) && e.fire) fleets[fleets.length - 1].fire = true; raidLaunch = false; say(e.say); if (RULES.night && to.owner === 1 && e.say) to.alertUntil = clock + 6; }   // at night the raid's target is marked so you know where it will land
       if (e.free) n.count = keep;
     }
@@ -2011,7 +2013,8 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     if (owner !== 1 && RULES.fog && inFog(from.x, from.y)) from.revealUntil = clock + (RULES.night ? 3 : 10);
     if (owner === 1 && path.modes.includes(1)) coachEvent('embark');
     const f = { owner, amt, to, pts: path.pts, via: path.via, modes: path.modes, durs: path.durs, seg: 0, p: 0, wait: 0, done: false, seed: Math.random() * 6 };
-    if (owner === 1 && ex('mom') && MOM.lvl && clock - MOM.at <= 10) f.fast = 1 + 0.15 * MOM.lvl;
+    if (ex('big') && amt > 40) f.fast = Math.max(0.55, 1 / (1 + (amt - 40) / 120));   // a big fleet is a slow fleet
+    if (owner === 1 && ex('mom') && MOM.lvl && clock - MOM.at <= 10) f.fast = (f.fast || 1) * (1 + 0.15 * MOM.lvl);
     if (owner === 1 && ex('raid') && amt > (from.count + amt) * 0.7) from.emptyAt = clock;
     if (special) { f[special] = true; SPEC.armed = false; SPEC.charges--; toast(`${SPEC_NAME[special]} 출격!`); feel('skill'); }
     fleets.push(f);
@@ -2024,10 +2027,10 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     manualLaunch = true;   // only a send you make by hand can carry the armed special (not supply lines)
     try {
       if (path) return launchAmt(from, to, owner, amt, path);
-      const thin = amt > REEF_MAX && RULES.reefs && pathFor(from, to, owner, 0);
+      const thin = amt > reefMax() && RULES.reefs && pathFor(from, to, owner, 0);
       if (!thin) return false;
-      if (owner === 1) toast(`암초 수로는 ${REEF_MAX}명까지만 지나가요 · ${REEF_MAX}명만 출발`);
-      return launchAmt(from, to, owner, REEF_MAX, thin);
+      if (owner === 1) toast(`암초 수로는 ${reefMax()}명까지만 지나가요 · ${reefMax()}명만 출발`);
+      return launchAmt(from, to, owner, reefMax(), thin);
     } finally { manualLaunch = false; }
   }
   function advance(f, g) {
@@ -2326,7 +2329,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
         n.routeT = 1.5;
         const keep = Math.max(10, cap(n) * 0.25);
         let amt = Math.floor((n.count - keep) * (n.routeRatio || 0.5)), path = pathFor(n, t, n.owner, amt);
-        if (!path && amt > REEF_MAX && RULES.reefs) { path = pathFor(n, t, n.owner, 0); amt = Math.min(amt, REEF_MAX); }
+        if (!path && amt > reefMax() && RULES.reefs) { path = pathFor(n, t, n.owner, 0); amt = Math.min(amt, reefMax()); }
         n.routePts = path ? path.pts : null;
         if (!path) { if (n.owner === 1 && !n.routeWarned) { n.routeWarned = true; toast('보급로가 막혔어요'); } continue; }
         n.routeWarned = false;
@@ -2971,14 +2974,14 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     for (const s of srcs) {
       if (s === t) continue;
       let a = Math.floor(s.count * ratio), path = pathFor(s, t, 1, a);
-      if (!path && a > REEF_MAX && RULES.reefs) { path = pathFor(s, t, 1, 0); a = REEF_MAX; reefCut = true; }
+      if (!path && a > reefMax() && RULES.reefs) { path = pathFor(s, t, 1, 0); a = reefMax(); reefCut = true; }
       if (!path) continue;
       paths.push(path); ok++; amt += a; live += a * survival(path.pts, path.modes, 1, forts.filter(f => f !== t));
       k = hitK(1, t, path.modes[path.modes.length - 1] === 1);
     }
     if (!ok) return { txt: '갈 수 있는 길이 없어요', ok: false, paths };
     if (!amt) return { txt: '병력이 모자라요', ok: false, paths };
-    const lost = Math.round(amt - live), fire = (lost >= 1 ? ` · 포격 −${lost}` : '') + (reefCut ? ` · 암초로 ${REEF_MAX}명씩` : '');
+    const lost = Math.round(amt - live), fire = (lost >= 1 ? ` · 포격 −${lost}` : '') + (reefCut ? ` · 암초로 ${reefMax()}명씩` : '');
     if (t.owner === 1) return { txt: `+${Math.floor(live)} 지원${fire}`, ok: true, paths };
     if (fogUnknown(t)) return { txt: `${amt}${fire} · 안개 속 병력 모름`, ok: true, paths };
     const eff = live * k * (armed(t) ? Math.pow(1 - firePct(), 2) : 1);
@@ -3945,8 +3948,18 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   $('pSet').addEventListener('click', gesture(() => { feel('tick'); showSettings(); }));
   // ----- dev mode: memos taken anywhere, with the screen and battle state, gathered on the home screen to copy in one go -----
   // ----- patch log: what changed in each mission, shown only in dev mode so a playtest can check it -----
-  const PATCH_LATEST = 'v102';
+  const PATCH_LATEST = 'v103';
   const PATCH_LOG = {
+    ea1: [['v103', ['연환선 36→52, 조조 본영 60→90 (불 없이 밀면 비싸게)']]],
+    ea2: [['v103', ['강 어귀에 좁은 물목: 30명 넘는 함대는 강을 못 거슬러 오름', '기슭 진영 20→28, 포위 진영 36→50', '적 한 단계 강하게, 중립 섬 병력 2배']]],
+    ea3: [['v103', ['해협 가운데 좁은 물목: 40명씩만 지나감', '헤이케 기함 60→85, 본대 30→50', '적 한 단계 강하게·대기 절반, 중립 섬 2배']]],
+    ea4: [['v103', ['원정 함대 260→360 (태풍 전에 밀어붙이면 못 이기게)']]],
+    ea5: [['v103', ['왜구 정박지 400→340 (판 길이 단축), 습격 34→40']]],
+    ea6: [['v103', ['두 소굴 24→40', '적 한 단계 강하게·대기 절반, 중립 섬 2배']]],
+    ea7: [['v103', ['두 포구 30→50 (협공이 필요하게)', '적 한 단계 강하게·대기 절반, 중립 섬 2배']]],
+    ea8: [['v103', ['언덕 진지 22→30', '적 한 단계 강하게·대기 0.7배, 중립 섬 2배']]],
+    ea9: [['v103', ['견내량에 좁은 물목: 40명씩만 들어감', '왜군 본대 220→280', '적 한 단계 강하게·대기 절반, 중립 섬 2배']]],
+    ea10: [['v103', ['부산포 30→50', '적 한 단계 강하게·대기 절반, 중립 섬 2배']]],
     ar1: [['v76', ['적 대기 25→12초', '목표 T 병력 34→54']]],
     ar2: [['v76', ['적 대기 35→18초', '목표 K 병력 26→42']]],
     ar3: [['v76', ['적 대기 15→10초', '습격 더 일찍(60초 넘던 것 ×0.6)·1.3배 크게', '목표 S 병력 40→64']]],
@@ -3999,9 +4012,9 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   const patchOf = id => PATCH_LOG[id] || null;
   const patchLast = id => { const p = patchOf(id); return p ? p[p.length - 1] : null; };
   const patchText = id => { const p = patchLast(id); return p ? `${p[0]} 패치 · ${p[1].join(' · ')}` : ''; };
-  const BUILD = 'v102', DEV_VER = BUILD;
+  const BUILD = 'v103', DEV_VER = BUILD;
   // experimental rules (v102): switched per device from Settings, and only while dev mode is on, so other players never get them
-  const EXP_NAME = { pin: '협공', mom: '기세', hold: '버티기', pack: '과밀', raid: '빈집', slow: '0.85배' };
+  const EXP_NAME = { pin: '협공', mom: '기세', hold: '버티기', pack: '과밀', raid: '빈집', big: '감속', slow: '0.85배' };
   let EXP = store.get('exp', {});
   const ex = k => devOn && !!EXP[k];
   const expTag = () => devOn ? Object.keys(EXP_NAME).filter(k => EXP[k]).map(k => EXP_NAME[k]).join('·') : '';
@@ -5936,10 +5949,10 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         [230, 560, 'port', 1, 2, 20, 'yard', 'P0', '남쪽 나루'],
         [95, 585, 'port', 0, 1, 10], [365, 585, 'port', 0, 1, 10],
         [80, 720, 'castle', 0, 1, 8, 'yard'], [380, 720, 'castle', 0, 1, 8],
-        ...[100, 165, 230, 295, 360].map((x, i) => [x, 395, 'island', 2, 2, 36, 'base', 'C' + (i + 1), i === 2 ? '연환선' : null, { chain: true }]),
+        ...[100, 165, 230, 295, 360].map((x, i) => [x, 395, 'island', 2, 2, 52, 'base', 'C' + (i + 1), i === 2 ? '연환선' : null, { chain: true }]),
         [110, 240, 'port', 2, 1, 16, 'base', 'N1'], [350, 240, 'port', 2, 1, 16, 'base', 'N2'],
         [60, 120, 'castle', 2, 1, 12, 'yard'], [400, 120, 'castle', 2, 1, 12],
-        [230, 120, 'castle', 2, 3, 60, 'base', 'K', '조조 본영'],
+        [230, 120, 'castle', 2, 3, 90, 'base', 'K', '조조 본영'],
       ],
       goal: { type: 'capture', tags: ['K'] }, stars: { lost: [60, 140] },
       hints: [
@@ -5948,16 +5961,16 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         { t: '지금은 북서풍이라 불이 번지지 않아요. 90초쯤 동남풍이 불면 동쪽 끝 배에 화선을 보내세요.', until: 'secs:14' },
         { t: '불이 묶인 함대를 휩쓸면 강을 건너 조조 본영을 점령하세요.', focus: 'K', until: 'never' },
       ] },
-    { id: 'ea2', name: '백강 어귀', place: '금강 하구', race: 'whale', foes: [[2, 'lantern', 0, 30]],
+    { id: 'ea2', tune: { lvl: 1, neutral: 2 }, name: '백강 어귀', place: '금강 하구', race: 'whale', foes: [[2, 'lantern', 0, 30]],
       brief: '663년, 바다 건너 온 구원 함대는 좁은 강 어귀에서 양쪽 기슭의 진영에 막혀 무너졌다. 같은 실수를 되풀이하지 마라. 어귀를 피해 육지로 돌아가 주류성을 에워싼 진영을 깨뜨려라.',
       learn: ['좁은 강 어귀 양쪽 요새가 강을 포격해요', '서쪽 해변에 내려 육지 길로 돌아가면 포격을 피해요', '아군 주류성이 적 진영에 에워싸여 있어요'],
       size: [460, 820], land: [[230, 140, 470]], water: [...[610, 580, 540, 500, 460, 420, 380, 340, 300, 260, 220].map(y => [230, y, 30])],
-      rules: { looseRoads: true, script: [{ at: 50, every: 40, until: 400, do: 'raid', from: ['E'], to: 'J', amt: 16, say: '적 진영이 주류성을 몰아쳐요' }] },
+      rules: { looseRoads: true, reefs: [[230, 600, 30]], reefMax: 30, reefName: '좁은 강 어귀', reefNote: '큰 함대로 강을 거슬러 오를 수 없어요. 서쪽 해변으로 돌아가세요.', script: [{ at: 50, every: 40, until: 400, do: 'raid', from: ['E'], to: 'J', amt: 16, say: '적 진영이 주류성을 몰아쳐요' }] },
       nodes: [
         [230, 790, 'island', 1, 3, 42, 'base', 'H', '구원 함대'],
         [80, 770, 'island', 0, 1, 8, 'yard'], [380, 770, 'island', 0, 1, 8],
-        [160, 540, 'castle', 2, 2, 20, 'fort', 'F1', '서쪽 기슭 진영'],
-        [300, 540, 'castle', 2, 2, 20, 'fort', 'F2', '동쪽 기슭 진영'],
+        [160, 540, 'castle', 2, 2, 28, 'fort', 'F1', '서쪽 기슭 진영'],
+        [300, 540, 'castle', 2, 2, 28, 'fort', 'F2', '동쪽 기슭 진영'],
         [95, 640, 'port', 0, 1, 10, 'base', 'B', '서쪽 해변'],
         [230, 660, 'island', 0, 1, 8, null, null, '어귀 모래톱'],
         [230, 490, 'island', 0, 1, 8],
@@ -5967,7 +5980,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         [265, 330, 'port', 2, 1, 14],
         [380, 430, 'castle', 0, 1, 10],
         [140, 170, 'castle', 1, 2, 22, 'base', 'J', '주류성'],
-        [310, 190, 'castle', 2, 3, 36, 'base', 'E', '포위 진영'],
+        [310, 190, 'castle', 2, 3, 50, 'base', 'E', '포위 진영'],
       ],
       goal: { type: 'capture', tags: ['E'] }, stars: { lost: [120, 220] },
       hints: [
@@ -5975,11 +5988,11 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         { t: '서쪽 해변에 내리면 육지 길로 돌아갈 수 있어요. 성을 이어 북쪽으로 올라가세요.', focus: 'B', until: 'own:B' },
         { t: '아군 주류성이 버티는 동안 포위 진영을 점령하세요.', focus: 'E', until: 'never' },
       ] },
-    { id: 'ea3', name: '단노우라', place: '간몬 해협', race: 'coral', foes: [[2, 'ghost', 0, 40]],
+    { id: 'ea3', tune: { lvl: 1, idle: 0.5, neutral: 2 }, name: '단노우라', place: '간몬 해협', race: 'coral', foes: [[2, 'ghost', 0, 40]],
       brief: '1185년, 좁은 해협의 조류는 처음엔 헤이케 함대 쪽으로 흘렀다. 오후가 되자 조류가 뒤집혔고, 싸움도 뒤집혔다. 조류가 바뀔 때까지 버티고, 바뀌면 헤이케 함대를 한 척도 남김없이 섬멸하라.',
       learn: ['조류: 해협 안에서만 흘러요. 타면 1.6배, 거스르면 0.55배', '처음엔 조류가 적에게 유리하게 남쪽으로 흘러요', '90초쯤 조류가 북쪽으로 뒤집혀요(15초 전 예고)'],
       size: [460, 820], land: [[-170, 410, 350], [630, 410, 350]],
-      rules: { looseRoads: true, current: { zone: [210, 290, 370, 450, 530, 610].map(y => [230, y, 62]), dir: Math.PI / 2 },
+      rules: { looseRoads: true, reefs: [[230, 450, 40]], reefMax: 40, reefName: '해협의 좁은 물목', reefNote: '나눠서 들여보내야 해요.', current: { zone: [210, 290, 370, 450, 530, 610].map(y => [230, y, 62]), dir: Math.PI / 2 },
         script: [
           { at: 30, every: 28, until: 85, do: 'raid', from: ['K', 'E'], to: 'front:near', amt: 16, say: '조류를 탄 헤이케 함대가 몰려와요' },
           { at: 90, warn: 15, do: 'tide', to: -Math.PI / 2, say: '조류가 뒤집혔어요! 이제 해협을 거슬러 오르는 쪽이 빨라요' },
@@ -5990,9 +6003,9 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         [170, 640, 'port', 0, 1, 10], [290, 640, 'port', 0, 1, 10, 'light'],
         [230, 520, 'island', 0, 1, 12],
         [170, 330, 'port', 0, 1, 14], [290, 330, 'port', 0, 1, 14],
-        [230, 290, 'island', 2, 3, 60, 'base', 'K', '헤이케 기함'],
+        [230, 290, 'island', 2, 3, 85, 'base', 'K', '헤이케 기함'],
         [100, 90, 'island', 2, 1, 12, 'yard'], [360, 90, 'island', 2, 1, 12],
-        [230, 80, 'island', 2, 2, 30, 'base', 'E', '헤이케 본대'],
+        [230, 80, 'island', 2, 2, 50, 'base', 'E', '헤이케 본대'],
       ],
       goal: { type: 'wipe' }, stars: { lost: [150, 300] },
       hints: [
@@ -6018,8 +6031,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         [80, 720, 'castle', 0, 1, 12, 'yard'], [380, 720, 'castle', 0, 1, 12],
         [110, 380, 'island', 0, 1, 10], [350, 380, 'island', 0, 1, 10],
         [230, 300, 'island', 2, 2, 50, 'base', 'M', '선봉 함대'],
-        [110, 170, 'island', 2, 3, 260, 'base', 'E1', '원정 함대'],
-        [350, 170, 'island', 2, 3, 260, 'base', 'E2', '원정 함대'],
+        [110, 170, 'island', 2, 3, 360, 'base', 'E1', '원정 함대'],
+        [350, 170, 'island', 2, 3, 360, 'base', 'E2', '원정 함대'],
       ],
       goal: { type: 'keep', tags: ['T'], secs: 230 }, stars: { lost: [60, 140] },
       hints: [
@@ -6032,7 +6045,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       learn: ['화포: 내 요새가 더 빠르고 세게 쏴요. 포대는 병력이 저절로 늘지 않아요', '노획: 포격으로 격침한 왜선 병력의 60%가 그 포대에 더해져요', '포대가 5 밑으로 떨어지면 침묵해요. 마을에서 보급선을 이어 살려 두세요'],
       size: [460, 820], land: [[230, 1010, 600]],
       rules: { looseRoads: true, myGuns: true, plunder: 0.6,
-        script: [{ at: 18, every: 10, until: 600, do: 'raid', from: ['W', 'A', 'B'], to: ['F1', 'F2', 'F3', 'V1', 'V2'], toAny: true, free: true, amt: 34, grow: 4 }] },
+        script: [{ at: 18, every: 10, until: 600, do: 'raid', from: ['W', 'A', 'B'], to: ['F1', 'F2', 'F3', 'V1', 'V2'], toAny: true, free: true, amt: 40, grow: 4 }] },
       nodes: [
         [230, 700, 'castle', 1, 2, 36, 'base', 'H', '진포 마을'],
         [90, 640, 'castle', 1, 1, 18, 'base', 'V1', '서쪽 마을'],
@@ -6042,7 +6055,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         [365, 440, 'port', 1, 2, 30, 'fort', 'F3', '동쪽 포대', { still: true }],
         [100, 250, 'island', 2, 2, 50, 'base', 'A', '왜구 선단'],
         [360, 250, 'island', 2, 2, 50, 'base', 'B', '왜구 선단'],
-        [230, 150, 'island', 2, 3, 400, 'base', 'W', '왜구 정박지', { still: true, anchor: true }],
+        [230, 150, 'island', 2, 3, 340, 'base', 'W', '왜구 정박지', { still: true, anchor: true }],
       ],
       goal: { type: 'capture', tags: ['W'] }, stars: { stat: 'silent', best: [0, 2], more: false, label: '포대가 침묵한 횟수', unit: '번' },
       hints: [
@@ -6050,7 +6063,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         { t: '마을을 길게 눌러 포대로 보급선을 이으세요. 포대가 5 밑으로 떨어지면 침묵하고, 그곳으로 왜구가 상륙해요.', until: 'secs:14' },
         { t: '포대가 격침한 왜선은 노획으로 포대 병력이 돼요. 포대를 살려 노획을 쌓은 뒤, 그 병력으로 왜구 정박지를 점령하세요.', focus: 'W', until: 'never' },
       ] },
-    { id: 'ea6', name: '대마도 정벌', place: '대마도 아소만', race: 'lantern', foes: [[2, 'ghost', 0, 45]],
+    { id: 'ea6', tune: { lvl: 1, idle: 0.5, neutral: 2 }, name: '대마도 정벌', place: '대마도 아소만', race: 'lantern', foes: [[2, 'ghost', 0, 45]],
       brief: '1419년, 왜구의 근거지를 치러 조선 수군이 대마도로 건너갔다. 깊게 파고든 만(灣) 안쪽, 안개 속에 왜구의 소굴이 숨어 있다. 두 만의 소굴을 모두 찾아 점령하라.',
       learn: ['깊은 만 안쪽은 안개라 적이 보이지 않아요', '역참(»)을 차지하면 멀리까지 보여요', '두 소굴 사이 산등성이 길로 오갈 수 있어요'],
       size: [460, 820], land: [[420, 410, 330], [420, 90, 200], [420, 760, 200]],
@@ -6064,8 +6077,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         [180, 410, 'castle', 0, 2, 12, 'light', 'L', '산등성이 역참'],
         [230, 205, 'port', 2, 1, 12], [235, 620, 'port', 2, 1, 12],
         [330, 410, 'castle', 2, 1, 14],
-        [335, 245, 'port', 2, 3, 24, 'base', 'S1', '북쪽 소굴'],
-        [345, 575, 'port', 2, 3, 24, 'base', 'S2', '남쪽 소굴'],
+        [335, 245, 'port', 2, 3, 40, 'base', 'S1', '북쪽 소굴'],
+        [345, 575, 'port', 2, 3, 40, 'base', 'S2', '남쪽 소굴'],
       ],
       goal: { type: 'capture', tags: ['S1', 'S2'] }, stars: { lost: [60, 140] },
       hints: [
@@ -6073,7 +6086,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         { t: '가운데 산등성이 역참을 차지하면 멀리 보이고, 두 만 사이를 육지로 오갈 수 있어요.', focus: 'L', until: 'own:L' },
         { t: '북쪽과 남쪽 소굴을 모두 점령하세요.', until: 'never' },
       ] },
-    { id: 'ea7', name: '옥포해전', place: '거제 옥포', race: 'whale', foes: [[2, 'corsair', 0, 30]],
+    { id: 'ea7', tune: { lvl: 1, idle: 0.5, neutral: 2 }, name: '옥포해전', place: '거제 옥포', race: 'whale', foes: [[2, 'corsair', 0, 30]],
       brief: '1592년 5월, 이순신 장군의 첫 해전. 옥포 포구에 배를 대고 마을을 약탈하던 왜선들을 조선 수군이 여러 방향에서 에워싸고 들이쳤다. 두 포구에 정박한 왜선을 협공으로 깨뜨려라.',
       learn: ['협공: 서로 다른 방향(60° 이상)에서 3초 안에 같은 거점을 치면 두 번째 타격이 1.3배', '포구에 닻을 내린 왜선은 더 늘지 않아요', '양옆 섬을 잡아 두 갈래로 들어가세요'],
       size: [460, 820], land: [[230, -170, 380]],
@@ -6086,8 +6099,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         [120, 470, 'island', 0, 1, 10], [340, 470, 'island', 0, 1, 10],
         [40, 330, 'island', 0, 1, 8], [420, 330, 'island', 0, 1, 8],
         [230, 360, 'island', 2, 1, 16, 'base', 'S', '초계선'],
-        [120, 215, 'port', 2, 2, 30, 'base', 'P1', '서쪽 포구', { still: true }],
-        [340, 215, 'port', 2, 2, 30, 'base', 'P2', '동쪽 포구', { still: true }],
+        [120, 215, 'port', 2, 2, 50, 'base', 'P1', '서쪽 포구', { still: true }],
+        [340, 215, 'port', 2, 2, 50, 'base', 'P2', '동쪽 포구', { still: true }],
         [230, 110, 'castle', 2, 2, 22, 'yard', 'C', '왜군 진영'],
       ],
       goal: { type: 'capture', tags: ['P1', 'P2'] }, stars: { lost: [70, 150] },
@@ -6096,7 +6109,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         { t: '협공: 한 포구를 서로 다른 방향에서 3초 안에 함께 치면 두 번째 타격이 1.3배예요. 양옆 바깥 섬을 먼저 잡으세요.', until: 'secs:14' },
         { t: '바깥 섬과 가운데 길에서 같은 포구로 동시에 보내 보세요. "협공 ×1.3"이 뜨면 성공이에요.', focus: 'P1', until: 'never' },
       ] },
-    { id: 'ea8', name: '사천해전', place: '사천 선창', race: 'whale', foes: [[2, 'iron', 0, 35]],
+    { id: 'ea8', tune: { lvl: 1, idle: 0.7, neutral: 2 }, name: '사천해전', place: '사천 선창', race: 'whale', foes: [[2, 'iron', 0, 35]],
       brief: '1592년 5월 말, 거북선이 처음 바다에 나섰다. 왜군은 언덕 위 진지에서 선창을 내려다보며 조총과 대포를 퍼부었다. 포격을 맞받아 버티는 거북선으로 요새의 사거리를 뚫고, 언덕 아래 왜성을 점령하라.',
       learn: ['거북선: 버튼을 눌러 장전하면 다음 출병이 거북선이 돼요(2번)', '거북선은 요새 포격을 받지 않고, 부딪칠 때 1.5배로 들이받아요', '언덕 위 두 요새가 선창 앞바다를 포격해요'],
       size: [460, 820], land: [[230, -150, 400]],
@@ -6109,8 +6122,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         [110, 460, 'island', 0, 1, 10], [350, 460, 'island', 0, 1, 10],
         [230, 380, 'island', 2, 1, 14],
         [230, 262, 'port', 2, 2, 22, 'base', 'P', '사천 선창'],
-        [140, 205, 'castle', 2, 2, 22, 'fort', 'F1', '서쪽 언덕 진지'],
-        [320, 205, 'castle', 2, 2, 22, 'fort', 'F2', '동쪽 언덕 진지'],
+        [140, 205, 'castle', 2, 2, 30, 'fort', 'F1', '서쪽 언덕 진지'],
+        [320, 205, 'castle', 2, 2, 30, 'fort', 'F2', '동쪽 언덕 진지'],
         [230, 130, 'castle', 2, 3, 30, 'base', 'K', '사천 왜성'],
       ],
       goal: { type: 'capture', tags: ['K'] }, stars: { stat: 'tcap', best: [2, 1], more: true, label: '거북선으로 점령한 거점', unit: '곳' },
@@ -6119,11 +6132,11 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         { t: '아래 "거북선" 버튼을 누르면 장전돼요. 다음에 보내는 함대 하나가 거북선으로 나가요. 포격을 받지 않고 1.5배로 들이받아요.', until: 'secs:12' },
         { t: '거북선으로 선창을 먼저 빼앗고, 육지 길로 언덕 아래 왜성을 점령하세요.', focus: 'K', until: 'never' },
       ] },
-    { id: 'ea9', name: '한산도대첩', place: '견내량 · 한산도', race: 'whale', foes: [[2, 'thunder', 1, 30]],
+    { id: 'ea9', tune: { lvl: 1, idle: 0.5, neutral: 2 }, name: '한산도대첩', place: '견내량 · 한산도', race: 'whale', foes: [[2, 'thunder', 1, 30]],
       brief: '1592년 7월, 왜군 본대는 좁은 견내량에 숨어 있었다. 이순신 장군은 몇 척으로 적을 넓은 한산도 앞바다로 꾀어낸 뒤, 학이 날개를 펼친 듯 에워싸 한꺼번에 들이쳤다(학익진). 쫓아 나온 적을 날개로 감싸 남김없이 격파하라.',
       learn: ['견내량은 좁아요. 그 안으로 들어가지 말고 적을 끌어내세요', '왼 날개·오른 날개·가운데에서 동시에 치면 협공 1.3배', '거북선 1척: 쓰고 나면 60초 뒤 다시 장전돼요'],
       size: [460, 820], land: [[-170, 180, 330], [630, 180, 330]],
-      rules: { looseRoads: true, pincer: true, turtle: { charges: 1, recharge: 60 },
+      rules: { looseRoads: true, pincer: true, turtle: { charges: 1, recharge: 60 }, reefs: [[230, 165, 34]], reefMax: 40, reefName: '좁은 견내량', reefNote: '들어가지 말고 적을 끌어내세요.',
         script: [
           { at: 20, do: 'say', say: '적 본대는 견내량 안에 있어요. 넓은 바다로 끌어낼 때까지 기다리세요' },
           { at: 35, every: 30, until: 260, do: 'raid', from: ['K', 'E'], pick: 'near', to: 'front:near', amt: 26, grow: 4, say: '왜군이 미끼를 쫓아 견내량을 빠져나와요!' },
@@ -6136,7 +6149,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         [230, 600, 'island', 0, 1, 10, 'light', null, '한산도'],
         [150, 470, 'island', 0, 1, 8], [310, 470, 'island', 0, 1, 8],
         [230, 240, 'island', 2, 2, 50, 'base', 'E', '견내량 선봉'],
-        [230, 80, 'island', 2, 3, 220, 'base', 'K', '왜군 본대'],
+        [230, 80, 'island', 2, 3, 280, 'base', 'K', '왜군 본대'],
       ],
       goal: { type: 'wipe' }, stars: { lost: [120, 240] },
       hints: [
@@ -6144,7 +6157,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         { t: '적이 내려오면 왼 날개·오른 날개·중군에서 동시에 치세요. 서로 다른 방향이면 협공 1.3배예요.', until: 'secs:14' },
         { t: '쫓아 나온 만큼 본대는 비어요. 본대와 선봉까지 모두 격파하면 승리예요.', focus: 'K', until: 'never' },
       ] },
-    { id: 'ea10', name: '부산포해전', place: '부산포', race: 'whale', foes: [[2, 'iron', 0, 90]],
+    { id: 'ea10', tune: { lvl: 1, idle: 0.5, neutral: 2 }, name: '부산포해전', place: '부산포', race: 'whale', foes: [[2, 'iron', 0, 90]],
       brief: '1592년 9월, 조선 수군은 왜군의 본거지 부산포로 쳐들어갔다. 포구 안에는 수백 척이 닻을 내렸고, 산과 곶의 진지들이 바다를 겨누고 있었다. 요새의 포격을 뚫고 부산포를 점령하라.',
       learn: ['곶과 산, 포구 어귀의 요새 다섯이 서로 엄호해요. 바다 쪽 포대 셋은 병력이 늘지 않아 쏠수록 약해져요', '포구 안 정박 함대는 늘지 않지만 병력이 많아요', '거북선 2번(70초마다 다시 장전) + 협공을 엮어 쓰세요'],
       size: [460, 820], land: [[230, -200, 380], [-60, 320, 150], [520, 320, 150]],
@@ -6162,7 +6175,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         [230, 345, 'island', 2, 2, 45, 'fort', 'F5', '포구 어귀 포대', { still: true }],
         [120, 130, 'castle', 2, 2, 16, 'fort', 'F1', '서쪽 산 진지'],
         [340, 130, 'castle', 2, 2, 16, 'fort', 'F2', '동쪽 산 진지'],
-        [230, 195, 'port', 2, 3, 30, 'base', 'K', '부산포'],
+        [230, 195, 'port', 2, 3, 50, 'base', 'K', '부산포'],
       ],
       goal: { type: 'capture', tags: ['K'] }, stars: { stat: 'tcap', best: [2, 1], more: true, label: '거북선으로 점령한 거점', unit: '곳' },
       hints: [
@@ -6978,12 +6991,14 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     resize();
     teams = [1, ...m.foes.map(f => f[0])];
     P = { 1: newTeam(RACES.find(r => r.id === m.race), DIFF[1]) };
-    for (const [o, rid, lvl, idle] of m.foes) P[o] = newTeam(RACES.find(r => r.id === rid), DIFF[lvl], idle || 0);
+    const Tn = m.tune || {};   // v103 balance pass: a sharper enemy (level +n, shorter wait) and dearer neutral isles, set per mission
+    for (const [o, rid, lvl, idle] of m.foes) P[o] = newTeam(RACES.find(r => r.id === rid), DIFF[Math.min(4, lvl + (Tn.lvl || 0))], Math.round((idle || 0) * (Tn.idle ?? 1)));
     P[1].cd = 6;
     clock = 0; fleets = []; fx = []; sparks = []; sel.clear(); tapSel = null; aiming = false;
     pad.t = 44; pad.b = m.hints && m.hints.length > 1 ? 104 : 0;
     if (m.gen) genMission(m); else genScenario(m);
     if (m.bonus) { const h = nodes.find(n => n.owner === 1); if (h) h.count += m.bonus; }
+    if (Tn.neutral) for (const n of nodes) if (n.owner === 0) n.count = Math.round(n.count * Tn.neutral);
     finishMap(false);
     waves = (m.waves || []).map(w => ({ ...w }));
     convoys = []; punishAt = 0; punishCd = 0; pops = [];
@@ -7056,7 +7071,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     else if (R.fog && R.fog.length) add('fog', circOf(R.fog), '안개', '안개 속 적 거점과 함대는 보이지 않아요. 내 거점과 등대 둘레만 걷혀요.');
     if (R.crowd) add('crowd', circOf(R.crowd.zone), '좁은 해협', R.crowd.cut ? `배가 빽빽이 엉켜 있어요. ${R.crowd.over}명이 넘는 함대는 해협 구간을 하나 지날 때마다 넘는 몫의 ${Math.round(R.crowd.cut * 100)}%를 잃어요. ${R.crowd.over}명 이하 작은 함대는 그대로 지나가요.` : `${R.crowd.over}명이 넘는 함대는 엉켜서 전투력이 ${R.crowd.k}배가 돼요.`);
     if (R.current) add('current', circOf(R.current.zone), '조류', `해협 안에서만 ${dirName(R.current.dir)}쪽으로 흘러요. 흐름을 타면 ${+(1 + (R.current.up ?? 0.6)).toFixed(2)}배 빠르고, 거스르면 ${+(1 - (R.current.dn ?? 0.45)).toFixed(2)}배로 느려요.`);
-    if (R.reefs) add('reefs', circOf(R.reefs), '암초·여울', `병력 ${REEF_MAX}명 이하 함대만 넘어가요. 큰 함대는 돌아가야 해요.`);
+    if (R.reefs) add('reefs', circOf(R.reefs), R.reefName || '암초·여울', `병력 ${R.reefMax || REEF_MAX}명 이하 함대만 넘어가요. ${R.reefNote || '큰 함대는 돌아가야 해요.'}`);
     for (const G of R.gates || []) { const [a, b] = gateLine(G); add('gate', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: dist(a, b) / 2 + 26 }, G.name || '쇠사슬', `${nm(G.tag)}${eul(nm(G.tag))} 쥔 쪽 함대만 이 물길을 지나가요. 빼앗으면 내 함대는 드나들고 적은 갇혀요.`); }
     if (R.canal) add('canal', circOf(R.canal.cut), '운하', `${nm(R.canal.tag)}${eul(nm(R.canal.tag))} 차지하면 두 바다를 잇는 뱃길이 열려요. 그 전엔 땅을 걸어 건너야 해요.`);
     if (R.causeway) { const W = R.causeway; add('causeway', { x: (W.from[0] + W.to[0]) / 2, y: (W.from[1] + W.to[1]) / 2, r: Math.hypot(W.to[0] - W.from[0], W.to[1] - W.from[1]) / 2 + 30 }, '둑길', `${nm(W.need)}${eul(nm(W.need))} 쥐고 있으면 ${W.every}초마다 바다를 한 칸씩 메워요(${W.steps}칸). 다 이어지면 육군이 걸어서 건너가요.`); }
