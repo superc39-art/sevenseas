@@ -576,6 +576,15 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
         <div class="optrow"><span>진동</span><button type="button" class="chipbtn" id="hapBtn" aria-pressed="true">켜짐</button><button type="button" class="chipbtn ghosty" id="hapTest">시험</button></div>
         <p class="note-plain small" id="hapNote"></p>
         <div class="optrow"><span>개발 모드 (플레이 메모)</span><button type="button" class="chipbtn" id="devBtn" aria-pressed="false">꺼짐</button></div>
+        <div id="expBox" hidden>
+          <p class="note-plain small" style="color:var(--amber);margin-top:6px">실험 규칙 · 개발 모드가 켜져 있을 때만 이 기기에서 적용돼요</p>
+          <div class="optrow"><span>협공 · 두 방향 3초 안 ×1.3</span><button type="button" class="chipbtn" data-exp="pin" aria-pressed="false">꺼짐</button></div>
+          <div class="optrow"><span>기세 · 연속 점령 시 함대 가속</span><button type="button" class="chipbtn" data-exp="mom" aria-pressed="false">꺼짐</button></div>
+          <div class="optrow"><span>버티기 보상 · 막아내면 생산 ×2</span><button type="button" class="chipbtn" data-exp="hold" aria-pressed="false">꺼짐</button></div>
+          <div class="optrow"><span>과밀 손실 · 최대 병력 초과분 감소</span><button type="button" class="chipbtn" data-exp="pack" aria-pressed="false">꺼짐</button></div>
+          <div class="optrow"><span>빈집 응징 · 비운 거점을 적이 노림</span><button type="button" class="chipbtn" data-exp="raid" aria-pressed="false">꺼짐</button></div>
+          <div class="optrow"><span>속도 0.85배</span><button type="button" class="chipbtn" data-exp="slow" aria-pressed="false">꺼짐</button></div>
+        </div>
         <p class="note-plain small">켜면 모든 화면 오른쪽에 메모 버튼이 생겨요. 메모는 그때 화면과 전황이 함께 저장되고, 처음 화면의 개발 메모에서 한꺼번에 복사할 수 있어요.</p>
         <div class="optrow"><span>기록 옮기기</span><button type="button" class="chipbtn" id="expBtn">내보내기</button><button type="button" class="chipbtn ghosty" id="impBtn">가져오기</button></div>
         <p class="note-plain small" id="xferNote">진행 기록·별·진주·설정·메모를 글자 코드로 옮겨요. 다른 기기나 다른 주소에서 가져오기에 붙여 넣으면 그대로 이어져요.</p>
@@ -2002,6 +2011,8 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     if (owner !== 1 && RULES.fog && inFog(from.x, from.y)) from.revealUntil = clock + (RULES.night ? 3 : 10);
     if (owner === 1 && path.modes.includes(1)) coachEvent('embark');
     const f = { owner, amt, to, pts: path.pts, via: path.via, modes: path.modes, durs: path.durs, seg: 0, p: 0, wait: 0, done: false, seed: Math.random() * 6 };
+    if (owner === 1 && ex('mom') && MOM.lvl && clock - MOM.at <= 10) f.fast = 1 + 0.15 * MOM.lvl;
+    if (owner === 1 && ex('raid') && amt > (from.count + amt) * 0.7) from.emptyAt = clock;
     if (special) { f[special] = true; SPEC.armed = false; SPEC.charges--; toast(`${SPEC_NAME[special]} 출격!`); feel('skill'); }
     fleets.push(f);
     return true;
@@ -2063,7 +2074,8 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   function clearRoute(a) { a.route = null; a.routePts = null; }
 
   function capture(n, o, prev) {
-    n.owner = o; n.shield = 0; clearRoute(n);
+    n.owner = o; n.shield = 0; clearRoute(n); n.holdUntil = 0;
+    if (o === 1 && ex('mom')) { MOM.lvl = clock - MOM.at <= 10 ? Math.min(3, MOM.lvl + 1) : 0; MOM.at = clock; if (MOM.lvl) popText(n.x, n.y - rad(n) - 26, `기세 ${MOM.lvl}단계 · 다음 함대 +${MOM.lvl * 15}%`, '#ffd27a', true); }
     if (n.burnUntil > clock + 4) { n.burnUntil = clock + 4; popText(n.x, n.y - rad(n) - 8, '불길을 잡아요', '#bfe6ff'); }   // the boarding crew fights the fire
     if (P[o].plunder > clock) n.count += 15;
     ring(n.x, n.y, rad(n), TEAM[o].c); burst(n.x, n.y, TEAM[o].c, 16);
@@ -2106,7 +2118,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       n.mh.push({ t: clock, m: amode });
     }
     // pincer: hit a stronghold from two directions (60°+ apart) within 3 s and the second blow lands 1.3x harder
-    if (RULES.pincer && o === 1 && f.pts.length > 1) {
+    if ((RULES.pincer || ex('pin')) && o === 1 && f.pts.length > 1) {
       const A = f.pts[f.pts.length - 2], B = f.pts[f.pts.length - 1], ang = Math.atan2(B.y - A.y, B.x - A.x);
       n.hits = (n.hits || []).filter(h => clock - h.t < 3);
       if (n.hits.some(h => Math.abs(((ang - h.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) >= Math.PI / 3)) { k *= 1.3; popText(n.x, n.y - rad(n) - 14, '협공 ×1.3', '#ffd27a', true); ring(n.x, n.y, rad(n) * 1.5, '#ffd27a', 0.9); gst.pincer = (gst.pincer || 0) + 1; }
@@ -2116,6 +2128,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     if (n.owner === 1 && o !== 1) gst.defKill = (gst.defKill || 0) + Math.min(f.amt, Math.max(0, before) / k);   // enemies cut down at your walls
     if (n.owner === 1 && o !== 1 && RULES.crowd && inCrowd(n.x, n.y)) gst.strait = (gst.strait || 0) + Math.min(f.amt, Math.max(0, before) / k);   // beaten off inside the skerries
     n.count -= f.amt * k;
+    if (ex('hold') && n.owner === 1 && o !== 1 && n.count >= 0 && f.amt >= 10 && f.amt * k >= before * 0.4) { n.holdUntil = clock + 10; popText(n.x, n.y - rad(n) - 14, '버텨냈다 · 생산 ×2', '#bfe6ff', true); ring(n.x, n.y, rad(n) * 1.5, '#bfe6ff', 1); }
     if (f.turtle) impactFx(n.x, n.y, Math.min(before, f.amt * k));
     if (f.fire) ignite(n);
     if (n.count < 0) { const prev = n.owner; n.count = -n.count / k; if (o === 1 && n.kind === 'port' && (f.arriveMode ?? fmode(f)) === 1) gst.amphib = true; if (o === 1 && f.turtle) gst.tcap = (gst.tcap || 0) + 1; if (o === 1 && f.turtle && prev && !meta.turtleCap) { meta.turtleCap = 1; saveMeta(); } capture(n, o, prev); }
@@ -2170,6 +2183,11 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   function aiThink(o) {
     const mine = nodes.filter(n => n.owner === o);
     if (!mine.length) return;
+    if (ex('raid') && o !== 1 && !pal(o, 1)) {
+      const t = nodes.filter(n => n.owner === 1 && clock - (n.emptyAt ?? -99) < 8 && !(n.raidAt > n.emptyAt)).sort((a, b) => a.count - b.count)[0];
+      if (t) { const src = mine.filter(m => m.count > t.count * 1.5 + 6).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
+        if (src && send(src, t, o, 0.6)) { t.raidAt = clock; return; } }
+    }
     if (Math.random() < 0.35) aiRoutes(o, mine);
     const acts = Math.min(P[o].D.acts, 1 + Math.floor(mine.length / 8));
     for (let i = 0; i < acts; i++) if (!aiStep(o)) break;
@@ -2293,10 +2311,11 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       if (ex || ey) { cam.x += ex * 420 * dt / cam.z; cam.y += ey * 420 * dt / cam.z; clampCam(); }
     }
     if (state !== 'play') return;
-    const g = dt * speed;
+    const g = dt * speed * (ex('slow') ? 0.85 : 1);
     clock += g;
     for (const o of teams) P[o].cd = Math.max(0, P[o].cd - g);
-    for (const n of nodes) { if (n.owner && !n.still && !(n.burnUntil > clock) && n.count < cap(n) && !(storms.length && stormAt(n.x, n.y))) n.count = Math.min(cap(n), n.count + rate(n) * (n.frozenUntil > clock || sieged(n) ? 0 : n.richUntil > clock ? 2 : 1) * g); n.beam += g * 1.2; }
+    for (const n of nodes) { if (n.owner && !n.still && !(n.burnUntil > clock) && n.count < cap(n) && !(storms.length && stormAt(n.x, n.y))) n.count = Math.min(cap(n), n.count + rate(n) * (n.frozenUntil > clock || sieged(n) ? 0 : n.richUntil > clock ? 2 : 1) * (n.holdUntil > clock ? 2 : 1) * g); n.beam += g * 1.2; }
+    if (ex('pack')) for (const n of nodes) if (n.owner === 1 && n.count > cap(n)) n.count -= (n.count - cap(n)) * 0.01 * g;   // over-full garrisons slowly thin out
     for (const n of nodes) {
       const t = n.route; if (!t) continue;
       if (!n.owner) { clearRoute(n); continue; }
@@ -2314,7 +2333,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
         launchAmt(n, t, n.owner, amt, path);
       }
     }
-    for (const f of fleets) advance(f, g * seaK(f));
+    for (const f of fleets) advance(f, g * seaK(f) * (f.fast || 1));
     northStep(g);
     for (const f of fleets) if (f.chasing && !f.done) chaseStep(f, g);
     for (const c of convoys) if (!c.done) convoyStep(c, g);
@@ -3926,7 +3945,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   $('pSet').addEventListener('click', gesture(() => { feel('tick'); showSettings(); }));
   // ----- dev mode: memos taken anywhere, with the screen and battle state, gathered on the home screen to copy in one go -----
   // ----- patch log: what changed in each mission, shown only in dev mode so a playtest can check it -----
-  const PATCH_LATEST = 'v101';
+  const PATCH_LATEST = 'v102';
   const PATCH_LOG = {
     ar1: [['v76', ['적 대기 25→12초', '목표 T 병력 34→54']]],
     ar2: [['v76', ['적 대기 35→18초', '목표 K 병력 26→42']]],
@@ -3980,7 +3999,13 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   const patchOf = id => PATCH_LOG[id] || null;
   const patchLast = id => { const p = patchOf(id); return p ? p[p.length - 1] : null; };
   const patchText = id => { const p = patchLast(id); return p ? `${p[0]} 패치 · ${p[1].join(' · ')}` : ''; };
-  const BUILD = 'v101', DEV_VER = BUILD;
+  const BUILD = 'v102', DEV_VER = BUILD;
+  // experimental rules (v102): switched per device from Settings, and only while dev mode is on, so other players never get them
+  const EXP_NAME = { pin: '협공', mom: '기세', hold: '버티기', pack: '과밀', raid: '빈집', slow: '0.85배' };
+  let EXP = store.get('exp', {});
+  const ex = k => devOn && !!EXP[k];
+  const expTag = () => devOn ? Object.keys(EXP_NAME).filter(k => EXP[k]).map(k => EXP_NAME[k]).join('·') : '';
+  let MOM = { lvl: 0, at: -99 };
   let devOn = store.get('dev', false), memos = store.get('memos', []), memoBack = null, memoAsk = false;
   const memoTime = d => { const t = new Date(d); return `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`; };
   const SCREEN = { home: '처음 화면', menu: '자유 전투 설정', camp: '원정 지도', brief: '임무 안내', pauseOv: '일시정지', endOv: '임무 결과', shop: '보물창고', achOv: '업적', winOv: '승리 화면', guideOv: '거점 안내', introOv: '지역 소개', setOv: '설정', trainAsk: '훈련 안내' };
@@ -4004,7 +4029,9 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   }
   function paintDev() {
     $('devBtn').setAttribute('aria-pressed', devOn); $('devBtn').textContent = devOn ? '켜짐' : '꺼짐';
-    $('memoFab').hidden = !devOn; $('buildTag').hidden = !devOn; $('buildTag').textContent = `빌드 ${BUILD}`; $('memoListBtn').hidden = !devOn; $('memoHome').textContent = memos.some(m => m.sent) ? `새 ${memos.filter(m => !m.sent).length}개` : `${memos.length}개`;
+    $('expBox').hidden = !devOn;
+    for (const b of document.querySelectorAll('[data-exp]')) { const on = !!EXP[b.dataset.exp]; b.setAttribute('aria-pressed', on); b.textContent = on ? '켜짐' : '꺼짐'; }
+    $('memoFab').hidden = !devOn; $('buildTag').hidden = !devOn; $('buildTag').textContent = `빌드 ${BUILD}${expTag() ? ' · 실험 ' + expTag() : ''}`; $('memoListBtn').hidden = !devOn; $('memoHome').textContent = memos.some(m => m.sent) ? `새 ${memos.filter(m => !m.sent).length}개` : `${memos.length}개`;
   }
   // memos you've already copied to the chat are marked sent: the next copy takes only the new ones, and the sent ones can be cleared
   const memoNew = () => memos.filter(m => !m.sent);
@@ -4032,6 +4059,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     memoAsk = false; $('memoClear').textContent = '모두 지우기';
   }
   $('devBtn').addEventListener('click', () => { devOn = !devOn; store.set('dev', devOn); feel('tick'); paintDev(); });
+  for (const b of document.querySelectorAll('[data-exp]')) b.addEventListener('click', () => { const k = b.dataset.exp; EXP[k] = !EXP[k]; store.set('exp', EXP); feel('tick'); paintDev(); });
   $('memoFab').addEventListener('click', () => {
     const c = memoContext(); memoBack = state; if (state === 'play') state = 'memo';
     $('memoOv').dataset.ctx = JSON.stringify(c);
@@ -4043,7 +4071,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   $('memoCancel').addEventListener('click', memoClose);
   $('memoSave').addEventListener('click', () => {
     const t = $('memoText').value.trim(); if (!t) { memoClose(); return; }
-    memos.push({ t: Date.now(), text: t, bv: BUILD, ...JSON.parse($('memoOv').dataset.ctx || '{}') }); store.set('memos', memos);
+    memos.push({ t: Date.now(), text: t, bv: BUILD + (expTag() ? ' 실험 ' + expTag() : ''), ...JSON.parse($('memoOv').dataset.ctx || '{}') }); store.set('memos', memos);
     memoClose(); paintDev(); toast(`메모 저장 · 모두 ${memos.length}개`);
   });
   $('memoListBtn').addEventListener('click', () => { feel('tick'); renderMemos(); $('memoListOv').hidden = false; });
@@ -6857,7 +6885,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     const fd = g.createLinearGradient(0, h * 0.62, 0, h); fd.addColorStop(0, 'rgba(5,13,22,0)'); fd.addColorStop(0.55, 'rgba(5,13,22,0.85)'); fd.addColorStop(1, 'rgba(5,13,22,1)');
     g.fillStyle = fd; g.fillRect(0, h * 0.62, w, h * 0.38);
   }
-  function beginPlay() { stats = { cap: 0, peak: 0 }; resetGst(); wonOnce = false; overtime = false; lastRes = null; holdSince = null; state = 'play'; feel('send'); seaAmb(true); hud(); }
+  function beginPlay() { MOM = { lvl: 0, at: -99 }; stats = { cap: 0, peak: 0 }; resetGst(); wonOnce = false; overtime = false; lastRes = null; holdSince = null; state = 'play'; feel('send'); seaAmb(true); hud(); }
 
   function startFree() {
     $('pTour').hidden = true;
