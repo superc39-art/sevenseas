@@ -1246,13 +1246,21 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
         if (Math.hypot((i + 0.5) * CELL - x, (j + 0.5) * CELL - y) < r) mask[j * GW + i] = v;
   }
 
+  let mainlandBorder = new Uint8Array(0);
   function fillBlobs(blobs) {
-    for (let j = 1; j < GH - 1; j++) for (let i = 1; i < GW - 1; i++) {
+    // Track where the authored continent continues beyond the play area.
+    // Never write to the sea lane reserved by the pathfinder.
+    mainlandBorder = new Uint8Array(GW * GH);
+    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
       const x = (i + 0.5) * CELL, y = (j + 0.5) * CELL;
       for (const b of blobs) {
         const d = Math.hypot(x - b.x, y - b.y), an = Math.atan2(y - b.y, x - b.x);
         let rr = b.r; for (const q of b.h) rr *= 1 + q.a * Math.sin(q.f * an + q.p);
-        if (d < rr) { mask[j * GW + i] = 1; break; }
+        if (d < rr) {
+          if (i && j && i < GW-1 && j < GH-1) mask[j * GW + i] = 1;
+          else if (d + CELL * .5 < rr) mainlandBorder[j * GW + i] = 1;
+          break;
+        }
       }
     }
   }
@@ -1492,6 +1500,112 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     return true;
   }
 
+  // The playable border is water for routing. Only extend large land masses in the artwork.
+  function paintMainlandEdge(g) {
+    const rand = seeded('coast-' + sceneId);
+    function extend(i, j, di, dj) {
+      const k = j * GW + i, step = dj * GW + di;
+      if (!mainlandBorder[k] || ![1,2,3].every(d => mask[k+d*step] === 1 && !iceMask[k+d*step])) return;
+      const x = (i+.5)*CELL, y = (j+.5)*CELL;
+      if (nodes.some(n => n.kind !== 'castle' && Math.hypot(x-n.x,y-n.y) < 42)) return;
+      const w = (di ? 2.1 : 1.06)*CELL, h = (dj ? 2.1 : 1.06)*CELL;
+      g.fillStyle = TH.land[1];
+      g.fillRect(x + di*CELL*.5-w/2,y + dj*CELL*.5-h/2,w,h);
+      if (rand()<.45) {
+        g.fillStyle=TH.land[2]; g.beginPath(); g.arc(x,y,9,0,6.284); g.fill();
+      }
+      if (TH.kind === 'pine' && rand()<.36) {
+        g.fillStyle=TH.tree; g.beginPath(); g.moveTo(x,y-5);g.lineTo(x-3,y+3);g.lineTo(x+3,y+3);g.fill();
+      }
+    }
+    for(let i=1;i<GW-1;i++){extend(i,0,0,1);extend(i,GH-1,0,-1)}
+    for(let j=1;j<GH-1;j++){extend(0,j,1,0);extend(GW-1,j,-1,0)}
+    for(const i of [0,GW-1])for(const j of [0,GH-1]){
+      const dx=i?-1:1,dy=j?-1:1;
+      if(mainlandBorder[j*GW+i] && [1,2,3].every(d=>mask[(j+dy)*GW+i+d*dx]===1 && mask[(j+d*dy)*GW+i+dx]===1)){
+        g.fillStyle=TH.land[1];g.fillRect(i*CELL,j*CELL,CELL+1,CELL+1);
+      }
+    }
+  }
+
+  const waterColors = {
+    asia:['#28938b','#0a6174','#082b48'], med:['#308ed6','#18579c','#102f68'],
+    mideast:['#57bbaa','#127e88','#074451'], africa:['#267fa4','#105477','#092844'],
+    carib:['#45d9ca','#118baa','#094968'], europe:['#7198a6','#395f72','#1b3548']
+  };
+  function lightOnWater(x,y,w,h) {
+    const evening=TOD==='dusk', night=TOD==='night', dawn=TOD==='dawn';
+    if(!evening && !night && !dawn)return;
+    const sky=ctx.createLinearGradient(0,0,0,WH*.86);
+    sky.addColorStop(0,evening?'#ff945db5':dawn?'#ffddc99a':'#6b99e555');
+    sky.addColorStop(.53,evening?'#bf5c774c':dawn?'#d5bfef38':'#31568926');
+    sky.addColorStop(1,'#24345600');ctx.fillStyle=sky;ctx.fillRect(x,y,w,h);
+    ctx.save();ctx.fillStyle=evening?'#ffda92':night?'#c1e5ff':'#ffe5d6';
+    for(let i=0;i<170;i++){
+      const py=WH*((i*.61803)%1), px=WW*(evening?.7:.3)+Math.sin(py*.019+time*.38)*17+Math.sin(i*53)*WW*(night?.044:.085);
+      const a=Math.max(0,Math.sin(time*1.7+i*36));
+      ctx.globalAlpha=a*a*(1-py/WH)*(dawn?.28:.58);ctx.fillRect(px,py,3+a*12,1.4);
+    }
+    ctx.restore();
+  }
+
+  // Sample actual world positions. No change to fpos, travel duration or collisions.
+  function wakeAt(f,p) {
+    const trail=f.foam || (f.foam=[]), last=trail[trail.length-1];
+    if(!last || time-last.t>.35 || Math.hypot(p.x-last.x,p.y-last.y)>55) trail.length=0;
+    if(!last || !trail.length || Math.hypot(p.x-last.x,p.y-last.y)>3)trail.push({x:p.x,y:p.y,t:time});
+    while(trail.length>18 || (trail.length && time-trail[0].t>.84))trail.shift();
+    ctx.save();ctx.fillStyle='#d5faff';
+    for(let i=1;i<trail.length;i++){
+      const a=trail[i-1],b=trail[i],u=(time-a.t)/.84;
+      if(landAt(a.x,a.y))continue;
+      const k=(3+u*7)/Math.max(1,Math.hypot(b.x-a.x,b.y-a.y));
+      ctx.globalAlpha=(1-u)*.54;
+      for(const d of [-k,k])ctx.fillRect(a.x-(b.y-a.y)*d,a.y+(b.x-a.x)*d,2.6,1.7);
+    }
+    ctx.restore();
+  }
+
+  let seaHits=[];
+  function shoreHit(n,f) {
+    if(drawHid(n) || (f.owner!==1 && (race(f.owner).id==='fog' || P[f.owner].shroud>clock || RULES.night && !(f.seenUntil>clock))))return;
+    const prev=f.pts[Math.max(0,Math.min(f.seg,f.pts.length-1)-1)];
+    if(!prev)return;
+    seaHits.push({x:n.x,y:n.y,r:rad(n),a:Math.atan2(prev.y-n.y,prev.x-n.x),t:time});
+    if(seaHits.length>20)seaHits.shift();
+  }
+  function drawSeaHits(){
+    if(!seaHits.length)return;
+    ctx.save();
+    for(const h of seaHits){
+      const u=(time-h.t)/.76;
+      ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.a);
+      for(let j=0;j<14;j++){
+        ctx.fillStyle=j%2?'#e4faff':'#87ccd9';ctx.globalAlpha=.84*(1-u);
+        ctx.fillRect(h.r+6+u*(12+9*Math.cos(j)),Math.sin(j*7)*(4+21*u),2,3);
+      }
+      for(let j=0;j<5;j++){
+        ctx.globalAlpha=.5*(1-u);ctx.fillStyle=j%2?'#bcae99':'#efe1c7';
+        ctx.beginPath();ctx.arc(h.r+11+u*14+Math.cos(j*3)*4,Math.sin(j*4)*(5+u*10),3+u*6,0,6.284);ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function breakingWave(g,x,y,r,t){
+    const u=t/.74;
+    if(u>=1)return;
+    g.save();
+    for(const d of [-1,1])for(let j=0;j<24;j++){
+      const f=Math.max(0,(u-.006*j)*1.16);
+      g.globalAlpha=Math.max(0,1-f)*.91;
+      const dx=r+3+f*(27+11*Math.sin(j*31)),dy=r*.62-42*f*(1-f)+Math.cos(7*j)*(4+f*14);
+      g.fillStyle=j%3?'#e8ffff':'#83cfde';
+      g.beginPath();g.ellipse(x+d*dx,y+dy,1.5,2.7,d*.65,0,6.284);g.fill();
+    }
+    g.restore();
+  }
+
   function paintLand() {
     landCv.width = Math.ceil(WW * LS); landCv.height = Math.ceil(WH * LS);
     const g = lctx; g.setTransform(LS, 0, 0, LS, 0, 0); g.clearRect(0, 0, WW, WH);
@@ -1548,6 +1662,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       g.fillStyle = 'rgba(220,236,243,0.55)'; each(k => isIce(k) && R() < 0.3, (x, y) => { g.beginPath(); g.ellipse(x + jit() * 0.5, y + jit() * 0.5, CELL * 0.7, CELL * 0.18, -0.3, 0, 6.283); g.fill(); });
       g.strokeStyle = 'rgba(120,160,185,0.55)'; g.lineWidth = 0.9; each(k => isIce(k) && R() < 0.22, (x, y) => { g.beginPath(); g.moveTo(x - 6, y - 2); g.lineTo(x, y + 1); g.lineTo(x + 5, y - 3); g.stroke(); });
     }
+    paintMainlandEdge(g);
     // roads between land strongholds
     g.strokeStyle = T.road; g.lineWidth = 2.2; g.setLineDash([5, 4]);
     for (const n of nodes) for (const e of n.adj) if (e.m === 0 && n.id < e.n.id) { g.beginPath(); g.moveTo(n.x, n.y); for (const q of e.curve || []) g.lineTo(q.x, q.y); g.lineTo(e.n.x, e.n.y); g.stroke(); }
@@ -1603,6 +1718,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     ctx.globalAlpha = 1;
   }
   function finishMap(fit) {
+    seaHits = []; capFx = [];
     edgeFlags();
     if (RULES.fog) paintFog();
     paintLand();
@@ -2076,12 +2192,15 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   }
   function clearRoute(a) { a.route = null; a.routePts = null; }
 
-  function capture(n, o, prev) {
+  function capture(n, o, prev, bySea = false) {
     n.owner = o; n.shield = 0; clearRoute(n); n.holdUntil = 0;
     if (o === 1 && ex('mom')) { MOM.lvl = clock - MOM.at <= 10 ? Math.min(3, MOM.lvl + 1) : 0; MOM.at = clock; if (MOM.lvl) popText(n.x, n.y - rad(n) - 26, `기세 ${MOM.lvl}단계 · 다음 함대 +${MOM.lvl * 15}%`, '#ffd27a', true); }
     if (n.burnUntil > clock + 4) { n.burnUntil = clock + 4; popText(n.x, n.y - rad(n) - 8, '불길을 잡아요', '#bfe6ff'); }   // the boarding crew fights the fire
     if (P[o].plunder > clock) n.count += 15;
-    ring(n.x, n.y, rad(n), TEAM[o].c); burst(n.x, n.y, TEAM[o].c, 16);
+    const wave = bySea && o === 1 && meta.equip.cap === 'default';
+    if(wave) fx.push({x:n.x,y:n.y,r:rad(n),wave:true,t:0,life:.74});
+    else ring(n.x, n.y, rad(n), TEAM[o].c);
+    burst(n.x, n.y, TEAM[o].c, 16);
     if (prev && race(prev).id === 'ghost') { const back = nearestOwn(prev, n); if (back) { back.count += 8; ring(back.x, back.y, rad(back), TEAM[prev].c, 0.5); } }
     if (o === 1 && meta.equip.cap !== 'default') cfxSpawn(capFx, meta.equip.cap, n.x, n.y, rad(n) / 25);
     if (o === 1) { stats.cap++; feel('capture', { cap: meta.equip.cap }); coachEvent('capture'); const l = typeLabel(n); if (l) toast(`${l} 확보`); }
@@ -2109,6 +2228,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     k *= thK(o);
     if (o === 1 && RULES.fury && clock < RULES.fury.until) k *= RULES.fury.k;   // a signal ignored: everything thrown in at once
     const amode = (f.arriveMode ?? fmode(f));
+    if (amode === 1 && n.owner && !f.fire && !f.turtle && !f.ram && !RULES.corvus) shoreHit(n,f);
     if (n.wall) k *= amode === 1 ? 0.6 : 1.25;
     { const Lh = RULES.lash; if (Lh && o === 1 && n.tag && Lh.tags.includes(n.tag) && !lashEnd(n)) k *= Lh.k; }   // lashed ships: only the end of the line can be cut away
     { const Wd = RULES.ward; if (Wd && o === 1 && n.tag === Wd.tag && Wd.need.filter(t => tagNode(t) && tagNode(t).owner === 1).length < Wd.n) k *= Wd.k; }   // a fortress behind its outworks: cut the line first
@@ -2134,7 +2254,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     if (ex('hold') && n.owner === 1 && o !== 1 && n.count >= 0 && f.amt >= 10 && f.amt * k >= before * 0.4) { n.holdUntil = clock + 10; popText(n.x, n.y - rad(n) - 14, '버텨냈다 · 생산 ×2', '#bfe6ff', true); ring(n.x, n.y, rad(n) * 1.5, '#bfe6ff', 1); }
     if (f.turtle) impactFx(n.x, n.y, Math.min(before, f.amt * k));
     if (f.fire) ignite(n);
-    if (n.count < 0) { const prev = n.owner; n.count = -n.count / k; if (o === 1 && n.kind === 'port' && (f.arriveMode ?? fmode(f)) === 1) gst.amphib = true; if (o === 1 && f.turtle) gst.tcap = (gst.tcap || 0) + 1; if (o === 1 && f.turtle && prev && !meta.turtleCap) { meta.turtleCap = 1; saveMeta(); } capture(n, o, prev); }
+    if (n.count < 0) { const prev = n.owner; n.count = -n.count / k; if (o === 1 && n.kind === 'port' && (f.arriveMode ?? fmode(f)) === 1) gst.amphib = true; if (o === 1 && f.turtle) gst.tcap = (gst.tcap || 0) + 1; if (o === 1 && f.turtle && prev && !meta.turtleCap) { meta.turtleCap = 1; saveMeta(); } capture(n, o, prev, amode === 1); }
   }
   function burst(x, y, c, k) {
     for (let i = 0; i < k; i++) { const a = Math.random() * 6.28, s = 30 + Math.random() * 110; sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.3, c }); }
@@ -2305,6 +2425,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     fx = fx.filter(e => e.t < e.life);
     for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.94; s.vy *= 0.94; s.life -= dt; }
     sparks = sparks.filter(s => s.life > 0);
+    if (seaHits.length) seaHits = seaHits.filter(h => time - h.t < .76);
     if (capFx.length) capFx = cfxStep(capFx, dt);
     for (const sh of shells) { sh.t += dt * Math.max(1, speed); if (sh.t >= 0.4 && !sh.hit) { sh.hit = true; burst(sh.x1, sh.y1, '#dfeaf2', 6); if (sh.me && Math.abs(sh.x1 - (cam.x + W / 2 / cam.z)) < W / cam.z && Math.abs(sh.y1 - (cam.y + H / 2 / cam.z)) < H / cam.z) sound('cannon'); } }
     shells = shells.filter(sh => sh.t < 0.7);
@@ -3041,7 +3162,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     const vis = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
 
     const sg = ctx.createLinearGradient(0, 0, 0, WH);
-    sg.addColorStop(0, TH.sea[0]); sg.addColorStop(1, TH.sea[1]);
+    const water = waterColors[sceneId] || TH.sea;
+    water.forEach((c,i)=>sg.addColorStop(i/(water.length-1),c));
     ctx.fillStyle = sg; ctx.fillRect(0, 0, WW, WH);
     const out = vx0 < 0 || vy0 < 0 || vx1 > WW || vy1 > WH;   // wide screens see past the map edge: show more sea, not a dark band
     if (out) { ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); }
@@ -3049,14 +3171,16 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     ctx.strokeStyle = `rgba(${TH.wave},0.1)`; ctx.lineWidth = S;
     const y0 = Math.floor(vy0 / 30) * 30 + 22, x0 = Math.floor(vx0 / 14) * 14, x1 = vx1;
     for (let y = y0; y < vy1; y += 30) { ctx.beginPath(); for (let x = x0; x <= x1; x += 14) ctx.lineTo(x, y + Math.sin(x * 0.028 + time * 0.7 + y) * 2.5); ctx.stroke(); }
+    lightOnWater(vx0,vy0,vx1-vx0,vy1-vy0);
+    if (out) { ctx.fillStyle = 'rgba(4,10,18,0.38)'; ctx.beginPath(); ctx.rect(vx0, vy0, vx1 - vx0, vy1 - vy0); ctx.rect(WW, 0, -WW, WH); ctx.fill('evenodd'); }   // the world goes on, dimmed: play stays inside the frame
+    ctx.strokeStyle = 'rgba(127,151,166,0.22)'; ctx.lineWidth = 1.5 * S; ctx.strokeRect(0, 0, WW, WH);
     ctx.drawImage(landCv, 0, 0, WW, WH);
     if (out) drawBeyond(vx0, vy0, vx1, vy1);
     const tod = TODS[TOD];
     const rx = out ? vx0 : 0, ry = out ? vy0 : 0, rw = out ? vx1 - vx0 : WW, rh = out ? vy1 - vy0 : WH;
     if (tod.tint) { ctx.fillStyle = tod.tint; ctx.fillRect(rx, ry, rw, rh); }
-    if (tod.warm) { const wg = ctx.createLinearGradient(0, TOD === 'dawn' ? 0 : WH, 0, TOD === 'dawn' ? WH : 0); wg.addColorStop(0, tod.warm); wg.addColorStop(1, 'rgba(255,160,120,0)'); ctx.fillStyle = wg; ctx.fillRect(rx, ry, rw, rh); }
-    if (out) { ctx.fillStyle = 'rgba(4,10,18,0.38)'; ctx.beginPath(); ctx.rect(vx0, vy0, vx1 - vx0, vy1 - vy0); ctx.rect(WW, 0, -WW, WH); ctx.fill('evenodd'); }   // the world goes on, dimmed: play stays inside the frame
-    ctx.strokeStyle = 'rgba(127,151,166,0.22)'; ctx.lineWidth = 1.5 * S; ctx.strokeRect(0, 0, WW, WH);
+    if (tod.warm && !waterColors[sceneId]) { const wg = ctx.createLinearGradient(0, TOD === 'dawn' ? 0 : WH, 0, TOD === 'dawn' ? WH : 0); wg.addColorStop(0, tod.warm); wg.addColorStop(1, 'rgba(255,160,120,0)'); ctx.fillStyle = wg; ctx.fillRect(rx, ry, rw, rh); }
+
 
     for (const n of nodes) if (n.type === 'light' && n.kind !== 'castle' && vis(n.x, n.y)) {
       const L = rad(n) * 3.2, bg = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, L);
@@ -3171,12 +3295,14 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     }
 
     // units
+    drawSeaHits();
     const lod = z < 0.6, labels = [];
     for (const f of fleets) {
       const p = fpos(f); if (!vis(p.x, p.y) || (!RULES.dust && (RULES.night ? f.owner !== 1 && !(f.seenUntil > clock) : fogHid(p.x, p.y, f.owner)))) continue;
       const hidden = f.owner !== 1 && race(f.owner).id === 'fog';
       const shroud = P[f.owner].shroud > clock;
-      const ang = fang(f), c = TEAM[f.owner].c, ca = Math.cos(ang), sa = Math.sin(ang), navy = fmode(f) === 1;
+      const ang = fang(f), c = TEAM[f.owner].c, ca = Math.cos(ang), sa = Math.sin(ang);
+      const navy = f.chasing && f.chase ? !f.chase.land : fmode(f) === 1;
       ctx.globalAlpha = hidden ? 0.28 : shroud ? 0.6 : 1;
       if (f.wait > 0) { ctx.strokeStyle = c; ctx.lineWidth = 2 * S; ctx.setLineDash([3 * S, 3 * S]); ctx.beginPath(); ctx.arc(p.x, p.y, 11, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - f.wait / EMBARK)); ctx.stroke(); ctx.setLineDash([]); }
       const skin = f.owner === 1 && meta.equip.fleet !== 'default' ? meta.equip.fleet : null;
@@ -3193,9 +3319,12 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         continue;
       }
       if (!hidden && f.wait <= 0 && !(skin && fleetTrail(ctx, skin, p.x, p.y, ca, sa, time, f.seed))) {
-        const trail = ctx.createLinearGradient(p.x, p.y, p.x - ca * 30, p.y - sa * 30);
-        trail.addColorStop(0, navy ? c + '66' : 'rgba(200,180,140,0.35)'); trail.addColorStop(1, navy ? c + '00' : 'rgba(200,180,140,0)');
-        ctx.strokeStyle = trail; ctx.lineWidth = navy ? 3 : 5; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - ca * 30, p.y - sa * 30); ctx.stroke();
+        if (navy && !shroud) wakeAt(f,p);
+        else {
+          const trail = ctx.createLinearGradient(p.x, p.y, p.x - ca * 30, p.y - sa * 30);
+          trail.addColorStop(0, navy ? c + '66' : 'rgba(200,180,140,0.35)'); trail.addColorStop(1, navy ? c + '00' : 'rgba(200,180,140,0)');
+          ctx.strokeStyle = trail; ctx.lineWidth = navy ? 3 : 5; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - ca * 30, p.y - sa * 30); ctx.stroke();
+        }
       }
       const rid = race(f.owner).id;
       let reach = 8;
@@ -3331,7 +3460,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     }
     if (hoverT && pr) pill(pr.txt, hoverT.x, hoverT.y - rad(hoverT) * 1.65 - 12 * S, pr.ok ? '#ffb547' : '#ef9aab', pr.ok ? '#ffb54788' : '#ef5d7a88');
 
-    for (const e of fx) { ctx.strokeStyle = e.c; ctx.globalAlpha = Math.max(0, 1 - e.t / e.life); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + e.t * 70, 0, 6.28); ctx.stroke(); }
+    for (const e of fx) { if(e.wave){breakingWave(ctx,e.x,e.y,e.r,e.t);continue;} ctx.strokeStyle = e.c; ctx.globalAlpha = Math.max(0, 1 - e.t / e.life); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + e.t * 70, 0, 6.28); ctx.stroke(); }
     for (const s of sparks) { ctx.globalAlpha = Math.max(0, s.life * 1.6); ctx.fillStyle = s.c; ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3); }
     for (const q of pops) {   // floating impact numbers and callouts
       const u = q.t / 1.3, sc = q.big ? 1 + 0.35 * Math.max(0, 1 - q.t * 4) : 1;
@@ -3948,7 +4077,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   $('pSet').addEventListener('click', gesture(() => { feel('tick'); showSettings(); }));
   // ----- dev mode: memos taken anywhere, with the screen and battle state, gathered on the home screen to copy in one go -----
   // ----- patch log: what changed in each mission, shown only in dev mode so a playtest can check it -----
-  const PATCH_LATEST = 'v103';
+  const PATCH_LATEST = 'v104';
   const PATCH_LOG = {
     ea1: [['v103', ['연환선 36→52, 조조 본영 60→90 (불 없이 밀면 비싸게)']]],
     ea2: [['v103', ['강 어귀에 좁은 물목: 30명 넘는 함대는 강을 못 거슬러 오름', '기슭 진영 20→28, 포위 진영 36→50', '적 한 단계 강하게, 중립 섬 병력 2배']]],
@@ -4012,7 +4141,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   const patchOf = id => PATCH_LOG[id] || null;
   const patchLast = id => { const p = patchOf(id); return p ? p[p.length - 1] : null; };
   const patchText = id => { const p = patchLast(id); return p ? `${p[0]} 패치 · ${p[1].join(' · ')}` : ''; };
-  const BUILD = 'v103', DEV_VER = BUILD;
+  const BUILD = 'v104', DEV_VER = BUILD;
   // experimental rules (v102): switched per device from Settings, and only while dev mode is on, so other players never get them
   const EXP_NAME = { pin: '협공', mom: '기세', hold: '버티기', pack: '과밀', raid: '빈집', big: '감속', slow: '0.85배' };
   let EXP = store.get('exp', {});
@@ -4064,7 +4193,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       li.append(d, x); ul.append(li);
     });
     const latest = Object.entries(PATCH_LOG).filter(([, p]) => p[p.length - 1][0] === PATCH_LATEST).map(([id]) => { const m = REGIONS.flatMap(r => r.missions || []).find(x => x.id === id); return m ? m.name : id; });
-    $('memoPatchNote').textContent = latest.length ? `${PATCH_LATEST} 패치에서 바뀐 미션: ${latest.join(', ')}` : '';
+    $('memoPatchNote').textContent = latest.length ? `${PATCH_LATEST} 패치에서 바뀐 미션: ${latest.join(', ')}` : 'v104 · 공통 바다·육지 경계·항적·해상 점령 연출';
     const nNew = memoNew().length, nSent = memos.length - nNew;
     $('memoListNote').textContent = memos.length ? `새 메모 ${nNew}개 · 전달한 메모 ${nSent}개. 복사하면 그 메모들은 '전달함'으로 표시돼요. 복사가 안 되면 아래 칸을 길게 눌러 전체 선택해 복사하세요.` : '아직 메모가 없어요. 설정에서 개발 모드를 켜면 화면 오른쪽 메모 버튼으로 남길 수 있어요.';
     $('memoCopy').textContent = nNew ? `새 메모 복사 (${nNew})` : '전체 다시 복사'; $('memoClearSent').textContent = `전달한 메모 지우기 (${nSent})`; $('memoClearSent').disabled = !nSent;
@@ -8462,7 +8591,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     { id: 'galaxy', name: '은하 함대', price: 0, tier: 3, ach: 'mideast', desc: '은하수를 통째로 끌고 가는 함대' },
   ];
   const CAP_FX = [
-    { id: 'default', name: '기본 고리', price: 0, tier: 0, desc: '점령하면 고리가 퍼져요' },
+    { id: 'default', name: '기본 물보라', price: 0, tier: 0, desc: '해상 점령은 물보라, 육상은 고리' },
     { id: 'fireworks', name: '불꽃놀이', price: 150, tier: 1, desc: '점령한 섬 위로 불꽃 세 발' },
     { id: 'petals', name: '꽃보라', price: 150, tier: 1, desc: '꽃잎이 회오리치며 날아올라요' },
     { id: 'coins', name: '금화 분수', price: 300, tier: 2, desc: '금화가 쏟아져 튀어 올라요' },
@@ -8792,7 +8921,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       if (kind === 'cap') {
         const pv = c._pv; pv.next -= dt;
         if (pv.next <= 0) { pv.next = 2.2; g._ring = 0; pv.ring = 0; if (id !== 'default') cfxSpawn(pv.fx, id, x, y, 0.75); }
-        pv.ring = (pv.ring ?? 9) + dt; if (pv.ring < 0.8) { g.strokeStyle = '#ffb547'; g.globalAlpha = 1 - pv.ring / 0.8; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r + pv.ring * 50, 0, 6.283); g.stroke(); g.globalAlpha = 1; }
+        pv.ring = (pv.ring ?? 9) + dt; if(id === 'default') breakingWave(g,x,y,r,pv.ring); else if (pv.ring < 0.8) { g.strokeStyle = '#ffb547'; g.globalAlpha = 1 - pv.ring / 0.8; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r + pv.ring * 50, 0, 6.283); g.stroke(); g.globalAlpha = 1; }
         pv.fx = cfxStep(pv.fx, dt); cfxDraw(g, pv.fx, t);
       }
     } else {
