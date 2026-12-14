@@ -422,6 +422,31 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
 .splash.out { opacity: 0; pointer-events: none; }
 .build-tag { position: fixed; left: 8px; bottom: calc(6px + env(safe-area-inset-bottom)); z-index: 9000; padding: 2px 7px; border-radius: 7px; background: rgba(8,21,31,.78); border: 1px solid #ffd27a66; color: #ffd27a; font: 11px/1.4 monospace; pointer-events: none; }
 #splashCv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#winOv .panel, #endOv.wonPanel .panel {
+  box-sizing:border-box;min-width:0;flex-shrink:0;
+  padding:clamp(12px,3vw,22px);border:1px solid #bd985d80;border-radius:22px;
+  background:radial-gradient(ellipse at 50% 13%,#55422b73,transparent 32%),linear-gradient(#102d3c,#071925 75%);
+  box-shadow:0 15px 55px #0006;gap:11px;
+}
+#endOv.wonPanel .stats {order:1}
+#endOv.wonPanel .standings {order:1}
+#endOv.wonPanel .btn {padding:9px 0;min-height:44px}
+#endOv.wonPanel .stats div {padding:6px}
+.resultName {color:#96dcd8;letter-spacing:.09em;text-align:center;font-size:13px;font-weight:700}
+#winTitle,#endOv.wonPanel h1 {font-size:clamp(25px,7vw,34px);text-align:center;color:#ffe6b9}
+.endstars {text-align:center;letter-spacing:0;display:flex;justify-content:center;gap:.32em}
+.endstars[hidden]{display:none}
+.endstars i {font-style:normal;display:inline-block;color:#ffce70;text-shadow:0 0 17px #ffb34777}
+.endstars i:nth-child(2){font-size:1.16em;transform:translateY(-4px)}
+.endstars i.off {color:#435665;text-shadow:none}
+.reward.paid {display:flex;justify-content:center;align-items:center;gap:10px;font-size:14px;color:#add0da}
+.reward.paid b {color:#aff8ec;font-size:20px}
+.reward.paid:before {content:'';width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 32% 27%,white 8%,#a9eee8 33%,#7183b6 72%,#ffe6e2);box-shadow:0 0 12px #78fff180}
+@media(prefers-reduced-motion:no-preference){
+ .awardStars i:not(.off){animation:earnStar .38s cubic-bezier(.2,.9,.35,1.3) both;animation-delay:var(--delay)}
+ @keyframes earnStar {from{opacity:0;scale:.38;rotate:-16deg}to{opacity:1;scale:1;rotate:0deg}}
+}
+@media(max-height:690px){#winOv .panel,#endOv.wonPanel .panel{gap:7px;padding:10px}.endstars{font-size:27px}}
 </style>
 
 <div class="splash" id="splash" role="img" aria-label="Main &amp; More Studio"><canvas id="splashCv"></canvas></div>
@@ -642,6 +667,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
 
     <div class="overlay" id="winOv" hidden>
       <div class="panel">
+        <div class="resultName" id="winName"></div>
         <h1 id="winTitle">승리!</h1>
         <div class="endstars" id="winStars" hidden></div>
         <ul class="why" id="winWhy" hidden></ul>
@@ -680,6 +706,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
 
     <div class="overlay" id="endOv" hidden>
       <div class="panel">
+        <div class="resultName" id="endName"></div>
         <h1 id="endTitle">바다를 차지했어요</h1>
         <div class="endstars" id="endStars" hidden></div>
         <ul class="why" id="endWhy" hidden></ul>
@@ -1132,7 +1159,62 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   const spdK = f => { const S = RULES.speed; if (!S) return 1; const o = f.owner === 1 ? S.me : S.foe; return (o && o[fmode(f) === 1 ? 'sea' : 'land']) || 1; };
   const seaK = f => (calmOn() && fmode(f) === 1 ? (f.owner === 1 ? RULES.calm.mine : RULES.calm.k) : 1) * (RULES.corvus && f.owner === 1 && fmode(f) === 1 ? (RULES.corvus.slow || 1) : 1) * spdK(f) * (f.slowK || 1);
   // edge flags after any change to the lanes: shoals, desert stretches, chains
+  // Route once per undirected edge. Both directions must share the same lane.
+  function seaBend(a, b) {
+    const obstacles = nodes.filter(n => n !== a && n !== b);
+    const cuts = (p, q, n, pad) => segIn(p.x,p.y,q.x,q.y,n.x,n.y,rad(n)+pad);
+    if (!obstacles.some(n => cuts(a,b,n,6))) return null;
+    const length = dist(a,b), dx = (b.x-a.x)/length, dy = (b.y-a.y)/length;
+    const gates = RULES.gates || [], gateHits = gates.map(G => !!segX(a,b,...gateLine(G)));
+    const reef = onReef(a,b);
+    const skipA = a.kind === 'port' ? 44 : 0, skipB = b.kind === 'port' ? 44 : 0;
+    // Preserve the narrow-passage and gate rules; never invent an overland shortcut.
+    function safe(pts,pad) {
+      let crosses = false;
+      for (let j=1;j<pts.length;j++) {
+        const p=pts[j-1], q=pts[j];
+        if (obstacles.some(n=>cuts(p,q,n,pad))) return false;
+        crosses ||= onReef(p,q);
+        const count=Math.ceil(dist(p,q)/4);
+        for(let k=0;k<count;k++){
+          const x=p.x+(q.x-p.x)*k/count,y=p.y+(q.y-p.y)*k/count;
+          if(x<1||x>WW-1||y<1||y>WH-1) return false;
+          const z=cellAt(x,y);
+          if(z<0 || (mask[z] && Math.hypot(a.x-x,a.y-y)>skipA && Math.hypot(b.x-x,b.y-y)>skipB))return false;
+        }
+      }
+      return crosses===reef && gates.every((G,i)=>gateHits[i]===pts.some((p,j)=>j && segX(pts[j-1],p,...gateLine(G))));
+    }
+    for (const pad of [9,3,0]) {
+      for(const lobes of [1,2]) for(let h=8;h<=Math.min(96,length*.48/lobes);h+=4) for(const sign of [-1,1]){
+        const pts=[a];
+        for(let i=1;i<16;i++){
+          const u=i/16, off=sign*h*Math.sin(Math.PI*u*lobes);
+          pts.push({x:a.x+dx*length*u-dy*off,y:a.y+dy*length*u+dx*off});
+        }
+        pts.push(b);
+        if(safe(pts,pad))return pts.slice(1,-1);
+      }
+    }
+    return null;
+  }
+
+  function routeSeaEdges(){
+    for(const n of nodes) for(const e of n.adj){
+      if(!e.m || e.n.id<=n.id)continue;
+      const back=e.n.adj.find(q=>q.m && q.n===n);
+      if(!back)continue;
+      const curve=seaBend(n,e.n);
+      if(!curve)continue;
+      e.curve=curve; back.curve=curve.slice().reverse();
+      let len=0, prev=n;
+      for(const p of [...curve,e.n]){len+=dist(prev,p);prev=p}
+      e.sailed=back.sailed=len;
+    }
+  }
+
   function edgeFlags() {
+    routeSeaEdges();
     for (const n of nodes) for (const e of n.adj) {
       e.reef = e.m === 1 && !!RULES.reefs && onReef(n, e.n);
       e.desert = e.m === 0 ? (e.curve ? polyDesert([n, ...e.curve, e.n]) : desertFrac(n, e.n)) : 0;
@@ -1718,7 +1800,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     ctx.globalAlpha = 1;
   }
   function finishMap(fit) {
-    seaHits = []; capFx = [];
+    contacts = []; seaHits = []; capFx = [];
     edgeFlags();
     if (RULES.fog) paintFog();
     paintLand();
@@ -1741,6 +1823,12 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
     const vA = ARMY * mul * M(o, 'army'), vN = NAVY * mul * M(o, 'navy');
     const forts = hostileForts(o), exp = (a, b) => { let t = 0; for (const f of forts) { const q = segIn(a.x, a.y, b.x, b.y, f.x, f.y, fortRange(f)); if (q) t += q[1] - q[0]; } return t; };
+    function exposure(n,e) {
+      if(!e.sailed)return exp(n,e.n);
+      let prev=n,total=0;
+      for(const q of [...e.curve,e.n]){total+=dist(prev,q)*exp(prev,q);prev=q}
+      return total/e.sailed;
+    }
     if (s.kind !== 'island') { D[s.id * 2] = 0; push(s.id * 2, 0); }
     if (s.kind !== 'castle') { D[s.id * 2 + 1] = 0; push(s.id * 2 + 1, 0); }
     while (heap.length) {
@@ -1748,7 +1836,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       const i = u >> 1, m = u & 1, n = nodes[i];
       if (n !== s && n.owner !== o && (n.owner || n.kind === 'port')) continue;   // other teams' strongholds and ports you don't own block the way
       if (n.kind === 'port' && (n.owner === o || n === s)) { const v = u ^ 1, nd = d + EMBARK; if (nd < D[v]) { D[v] = nd; PV[v] = u; push(v, nd); } }
-      for (const e of n.adj) { if (e.m !== m || (big && e.reef) || (e.gates && gateShut(e.gates, o))) continue; const v = e.n.id * 2 + m, base = e.d / (m ? vN * windMul(n, e.n) : vA), nd = d + base * (1 + (forts.length ? exp(n, e.n) : 0) + (!m && e.desert ? e.desert * 1.2 : 0)); if (nd < D[v]) { D[v] = nd; PV[v] = u; push(v, nd); } }
+      for (const e of n.adj) { if (e.m !== m || (big && e.reef) || (e.gates && gateShut(e.gates, o))) continue; const v = e.n.id * 2 + m, base = e.d / (m ? vN * windMul(n, e.n) : vA), nd = d + base * (1 + (forts.length ? exposure(n, e) : 0) + (!m && e.desert ? e.desert * 1.2 : 0)); if (nd < D[v]) { D[v] = nd; PV[v] = u; push(v, nd); } }
     }
     return { D, PV };
   }
@@ -1764,7 +1852,17 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     for (let k = 1; k < seq.length; k++) {
       const pi = seq[k - 1] >> 1, ci = seq[k] >> 1, m = seq[k] & 1;
       if (pi === ci) continue;
-      const c = nodes[ci], e = !m && nodes[pi].adj.find(x => x.n === c && x.m === 0 && x.curve);
+      const c = nodes[ci], e = nodes[pi].adj.find(x => x.n === c && x.m === m && x.curve);
+      if (m && e) {
+        // Spread the original travel time over the detour. The hover preview uses the same points.
+        const seconds = e.d / (NAVY * M(o,'navy') * windMul(nodes[pi],c) * mul);
+        let prev=nodes[pi];
+        for(const q of [...e.curve,c]){
+          pts.push({x:q.x,y:q.y}); via.push(q===c?c:BEND); modes.push(1);
+          durs.push(seconds*dist(prev,q)/e.sailed); prev=q;
+        }
+        continue;
+      }
       if (e) {   // a bent road: walk the curve point by point (the bend points are not strongholds)
         let prev = nodes[pi];
         for (const q of e.curve) { pts.push({ x: q.x, y: q.y }); via.push(BEND); modes.push(0); durs.push(dist(prev, q) / (ARMY * M(o, 'army') * mul)); prev = q; }
@@ -1805,12 +1903,12 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   }
   const hostileForts = o => nodes.filter(n => armed(n) && n.owner !== o);
   // expected share of a sending that survives the cannons along a path (or a straight line)
-  function survival(pts, modes, o, forts = hostileForts(o)) {
+  function survival(pts, modes, o, forts = hostileForts(o), durs = null) {
     if (!forts.length && !RULES.desert) return 1;
     let shots = 0, dry = 0;
     for (let k = 0; k + 1 < pts.length; k++) {
       const a = pts[k], b = pts[k + 1], L = dist(a, b), v = (modes && modes[k] ? NAVY * M(o, 'navy') * windMul(a, b) : ARMY * M(o, 'army')) * M(o, 'speed');
-      for (const f of forts) { const s2 = segIn(a.x, a.y, b.x, b.y, f.x, f.y, fortRange(f)); if (s2) shots += (s2[1] - s2[0]) * L / v / fireInt(f) * cannons(f) * firePct(f) / firePct(); }
+      for (const f of forts) { const s2 = segIn(a.x, a.y, b.x, b.y, f.x, f.y, fortRange(f)); if (s2) shots += (s2[1] - s2[0]) * (durs && modes[k] ? durs[k] : L/v) / fireInt(f) * cannons(f) * firePct(f) / firePct(); }
       if (modes && !modes[k] && RULES.desert) dry += desertFrac(a, b) * L / v;
     }
     return Math.pow(1 - firePct() * (race(o).id === 'fog' ? 0.5 : 1), shots) * Math.pow(1 - DESERT_LOSS, dry);
@@ -1885,6 +1983,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       const k = M(f.owner, 'battle') * M(f.owner, 'seaBattle'), sa = f.amt * k;
       if (sa > c.amt) {
         f.amt = (sa - c.amt) / k + c.bounty; c.done = true; burst(c.x, c.y, '#ffd27a', 26); ring(c.x, c.y, 18, '#ffd27a', 1);
+        if (f.owner === 1) contact(c,c.land?'land':c.foe?'spray':'prize',c.ang);
         const cn = c.name;
         if (f.owner === 1 && c.foe) { gst.loot = (gst.loot || 0) + 1; toast(`${cn} 격파! 병력 +${c.bounty}`); feel('capture', { cap: meta.equip.cap }); shake = 0.4; }
         else if (f.owner === 1) { gst.loot = (gst.loot || 0) + 1; meta.pearls += 15; meta.loot = (meta.loot || 0) + 1; saveMeta(); toast(`${cn} 나포! 병력 +${c.bounty} · 진주 +15`); feel('capture', { cap: meta.equip.cap }); }
@@ -2074,7 +2173,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
         if (sc >= sf) {
           c.amt = (sc - sf) / kc; f.amt = 0; f.done = true; gst.sunk += f0;
           const gain = f0 * (C.capt || 0.5), home = nodes.filter(n => n.owner === 1).sort((a, b) => dist(a, c) - dist(b, c))[0];
-          gst.capt = (gst.capt || 0) + gain; (home || c).count = ((home || c).count || 0) + gain; if (!home) c.amt += gain;
+          contact(c,'prize'); gst.capt = (gst.capt || 0) + gain; (home || c).count = ((home || c).count || 0) + gain; if (!home) c.amt += gain;
           popText(c.x, c.y - 18, `나포 +${Math.round(gain)}`, '#ffd27a', true); if (home) ring(home.x, home.y, rad(home), '#ffd27a', 0.8);
         } else { f.amt = (sf - sc) / kf; gst.lostTroops = (gst.lostTroops || 0) + c.amt; c.amt = 0; popText(c.x, c.y - 18, f.ram ? '충각에 진이 깨졌어요' : '진이 깨졌어요', '#ef9aab', true); shake = 0.3; }
       }
@@ -2172,7 +2271,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     const a = f.pts[f.seg], b = f.pts[f.seg + 1];
     return { x: a.x + (b.x - a.x) * f.p, y: a.y + (b.y - a.y) * f.p };
   }
-  const fmode = f => f.modes[Math.min(f.seg, f.modes.length - 1)];
+  const fmode = f => f.chasing && f.chase ? Number(!f.chase.land) : f.modes[Math.min(f.seg, f.modes.length - 1)];
   const fang = f => { if (f.chasing) return f.cang; const k = Math.min(f.seg, f.durs.length - 1), a = f.pts[k], b = f.pts[k + 1]; return Math.atan2(b.y - a.y, b.x - a.x); };
 
   function upgrade(n) {
@@ -2229,6 +2328,11 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     if (o === 1 && RULES.fury && clock < RULES.fury.until) k *= RULES.fury.k;   // a signal ignored: everything thrown in at once
     const amode = (f.arriveMode ?? fmode(f));
     if (amode === 1 && n.owner && !f.fire && !f.turtle && !f.ram && !RULES.corvus) shoreHit(n,f);
+    if(amode===0 && n.owner && o===1 && !drawHid(n)){
+      const q=f.pts[Math.max(0,Math.min(f.seg,f.pts.length-1)-1)];
+      const a=Math.atan2(q.y-n.y,q.x-n.x);
+      contact({x:n.x+Math.cos(a)*(rad(n)+9),y:n.y+Math.sin(a)*(rad(n)+9)},'land',a);
+    }
     if (n.wall) k *= amode === 1 ? 0.6 : 1.25;
     { const Lh = RULES.lash; if (Lh && o === 1 && n.tag && Lh.tags.includes(n.tag) && !lashEnd(n)) k *= Lh.k; }   // lashed ships: only the end of the line can be cut away
     { const Wd = RULES.ward; if (Wd && o === 1 && n.tag === Wd.tag && Wd.need.filter(t => tagNode(t) && tagNode(t).owner === 1).length < Wd.n) k *= Wd.k; }   // a fortress behind its outworks: cut the line first
@@ -2242,7 +2346,9 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     }
     // pincer: hit a stronghold from two directions (60°+ apart) within 3 s and the second blow lands 1.3x harder
     if ((RULES.pincer || ex('pin')) && o === 1 && f.pts.length > 1) {
-      const A = f.pts[f.pts.length - 2], B = f.pts[f.pts.length - 1], ang = Math.atan2(B.y - A.y, B.x - A.x);
+      let from = f.pts.length - 2;
+      while (from > 0 && f.modes[from] && f.via[from] === BEND) from--;
+      const A = f.pts[from], B = f.pts[f.pts.length - 1], ang = Math.atan2(B.y - A.y, B.x - A.x);
       n.hits = (n.hits || []).filter(h => clock - h.t < 3);
       if (n.hits.some(h => Math.abs(((ang - h.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) >= Math.PI / 3)) { k *= 1.3; popText(n.x, n.y - rad(n) - 14, '협공 ×1.3', '#ffd27a', true); ring(n.x, n.y, rad(n) * 1.5, '#ffd27a', 0.9); gst.pincer = (gst.pincer || 0) + 1; }
       n.hits.push({ t: clock, a: ang });
@@ -2425,6 +2531,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     fx = fx.filter(e => e.t < e.life);
     for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.94; s.vy *= 0.94; s.life -= dt; }
     sparks = sparks.filter(s => s.life > 0);
+    if (contacts.length) contacts = contacts.filter(h => time-h.start < .72);
     if (seaHits.length) seaHits = seaHits.filter(h => time - h.t < .76);
     if (capFx.length) capFx = cfxStep(capFx, dt);
     for (const sh of shells) { sh.t += dt * Math.max(1, speed); if (sh.t >= 0.4 && !sh.hit) { sh.hit = true; burst(sh.x1, sh.y1, '#dfeaf2', 6); if (sh.me && Math.abs(sh.x1 - (cam.x + W / 2 / cam.z)) < W / cam.z && Math.abs(sh.y1 - (cam.y + H / 2 / cam.z)) < H / cam.z) sound('cannon'); } }
@@ -2528,14 +2635,20 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
         const xk = (f, q) => (ma && RULES.corvus && f.owner === 1 ? (RULES.corvus.k || 1) : 1) * (ma ? crowdK(f, q) : 1) * thK(f.owner);   // corvus boarding bridge; a crowded strait
         const ka = M(a.owner, 'battle') * (ma ? M(a.owner, 'seaBattle') : 1) * (a.turtle ? 1.5 : 1) * xk(a, pos[i]), kb = M(b.owner, 'battle') * (ma ? M(b.owner, 'seaBattle') : 1) * (b.turtle ? 1.5 : 1) * xk(b, pos[j]), sa = a.amt * ka, sb = b.amt * kb, a0 = a.amt, b0 = b.amt;
         if (RULES.crowd && ma && (crowdK(a, pos[i]) < 1 || crowdK(b, pos[j]) < 1) && clock - (gst.crowdPop || -9) > 1.5) { gst.crowdPop = clock; popText(pos[i].x, pos[i].y - 16, '좁아서 엉켜요', '#bfe6ff'); }
-        if (RULES.corvus && ma && (a.owner === 1 || b.owner === 1)) {   // corvus: board the beaten ships and take part of their crews
-          const w = a.amt > 0 && a.owner === 1 ? a : b.amt > 0 && b.owner === 1 ? b : null, lost0 = w === a ? b0 : a0;
-          if (w) { const gain = lost0 * (RULES.corvus.capt || 0.5); w.amt += gain; gst.capt = (gst.capt || 0) + gain; popText(pos[i].x, pos[i].y - 16, `나포 +${Math.round(gain)}`, '#ffd27a', true); }
-        }
         if (sa >= sb) { a.amt = (sa - sb) / ka; b.amt = 0; } else { b.amt = (sb - sa) / kb; a.amt = 0; }
         if (a.owner === 1) { gst.sunk += b0 - b.amt; gst.lostTroops = (gst.lostTroops || 0) + a0 - a.amt; } else if (b.owner === 1) { gst.sunk += a0 - a.amt; gst.lostTroops = (gst.lostTroops || 0) + b0 - b.amt; }
+        // Settle losses first. Only the surviving Roman fleet can take prisoners.
+        const winner = a.amt > 0 ? a : b.amt > 0 ? b : null;
+        if (RULES.corvus && ma && winner && winner.owner === 1) {
+          const gain = (winner === a ? b0 : a0) * (RULES.corvus.capt ?? .5);
+          winner.amt += gain;
+          contact(winner===a?pos[i]:pos[j], "prize");
+          gst.capt = (gst.capt || 0) + gain;
+          popText(pos[i].x,pos[i].y-16,`나포 +${Math.round(gain)}`,'#ffd27a',true);
+        }
         if (RULES.crowd && ma && (a.owner === 1 || b.owner === 1) && inCrowd(pos[i].x, pos[i].y)) gst.strait = (gst.strait || 0) + (a.owner === 1 ? b0 - b.amt : a0 - a.amt);
         burst((pos[i].x + pos[j].x) / 2, (pos[i].y + pos[j].y) / 2, ma ? '#dde8ef' : '#e8d3a8', 10);
+        clashVisual(a,b,pos[i],pos[j],ma);
         if (a.turtle || b.turtle) impactFx((pos[i].x + pos[j].x) / 2, (pos[i].y + pos[j].y) / 2, a.turtle ? b0 - b.amt : a0 - a.amt);
         if (a.owner === 1 || b.owner === 1) feel('clash');
         if (a.amt <= 0) break;
@@ -2703,6 +2816,117 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     for (let i = 0; i < 4; i++) { const ph = time * 9 + seed + i * 1.7, h = s * (0.8 + 0.4 * Math.sin(ph)), ox = (i - 1.5) * s * 0.45;
       g.fillStyle = i % 2 ? 'rgba(255,200,90,0.9)' : 'rgba(255,110,40,0.9)'; g.beginPath(); g.moveTo(x + ox - s * 0.3, y); g.quadraticCurveTo(x + ox, y - h * 1.6, x + ox + s * 0.3, y); g.closePath(); g.fill(); }
   }
+  // Project the hull along the route but keep masts upright when turning.
+  function flagship(g,x,y,ang,L,kind,team,skin,t) {
+    const oars = kind==='longship'||kind==='galley';
+    const tower = kind==='line'||kind==='galleon'||kind==='panokseon';
+    const fore = kind==='dhow'||kind==='sloop';
+    const ca=Math.cos(ang), sa=Math.sin(ang), w=oars?.24:tower?.4:.33;
+    const sail=skin && SAILS[skin] || team;
+    const deck=skin && SKIN_ARMY[skin] || '#d89856';
+    g.save(); g.translate(x,y+Math.sin(t*3)*.5); g.scale(L,L);
+    const P=(a,b,h=0)=>[a*ca-b*sa,.69*(a*sa+b*ca)-h];
+    function polygon(c,...pts){
+      g.beginPath();for(const p of pts)g.lineTo(...p);g.closePath();g.fillStyle=c;g.fill();g.stroke();
+    }
+    function stroke(a,b,c,width=.07){
+      g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=c;g.lineWidth=width;g.stroke();
+    }
+    g.lineJoin='round';g.lineCap='round';
+    g.fillStyle='#02162077';g.beginPath();g.ellipse(0,.1,1,.36,Math.atan2(.69*sa,ca),0,6.284);g.fill();
+    if(oars)for(const d of [-1,1])for(let i=-3;i<=3;i++)
+      stroke(P(i*.19,d*w),P(i*.19-.14+.13*Math.sin(t*5),d*.55),'#ecc891',.06);
+    const plan=[[-.92,-w*.8],[-.38,-w],[.62,-w*.8],[1.12,0],[.62,w*.8],[-.38,w],[-.92,w*.8]];
+    const top=plan.map(([a,b])=>P(a,b,(tower?.29:.19)+Math.abs(a)**3*(oars?.22:.08)));
+    g.lineWidth=.065;g.strokeStyle='#101a22';
+    for(let i=0;i<7;i++){
+      const j=(i+1)%7;
+      polygon('#743d24',P(...plan[i]),P(...plan[j]),top[j],top[i]);
+    }
+    polygon(deck,...top);
+    if(tower)stroke(P(-.85,-w,.42),P(-.85,w,.42),team,.19);
+    if(kind==='longship')stroke(P(1,0,.2),P(1.17,0,.69),team,.13);
+    const poles=oars||L<6?[0]:kind==='line'?[-.54,0,.56]:[-.38,.33];
+    poles.sort((a,b)=>sa*(a-b));
+    for(const [j,a] of poles.entries()){
+      const [cx,cy]=P(a,0,.19), h=(oars?.95:1.23)-.39*Math.abs(a);
+      const half=(L<6?.53:oars?.56:kind==='line'?.25:.34)*(.76+.24*Math.abs(sa));
+      const side=ca<0?-1:1, bend=side*(.1+.03*Math.sin(t*3+j));
+      const cloth=sail==='rainbow'?RAINBOW[2*j]:sail;
+      stroke([cx,cy],[cx,cy-h],'#332313');
+      g.strokeStyle='#1a252c';g.lineWidth=.055;
+      const y0=cy-h+.11,y1=cy-.17;
+      if(fore)polygon(cloth,[cx,y0],[cx+side*.55,y1],[cx-side*.13,y1]);
+      else{
+        polygon(cloth,[cx-half,y0],[cx+half,y0],[cx+half+bend,(y0+y1)/2],[cx+half,y1],[cx-half,y1],[cx-half+bend,(y0+y1)/2]);
+        stroke([cx-half,y0],[cx+half,y0],'#ffeac5',.055);
+        if(kind==='longship')for(const k of [-.26,.22])stroke([cx+k,y0],[cx+k,y1],'#fff3cf',.14);
+        if(kind==='panokseon'||kind==='cog')stroke([cx-half+bend,(y0+y1)/2],[cx+half+bend,(y0+y1)/2],'#61391999',.055);
+      }
+    }
+    g.restore();
+  }
+  function movingFleet(g,p,ang,amt,rid,c,skin,t,f){
+    const tier=fleetTier(amt);
+    if((!tier && skin) || skin==='paper' || skin==='dragon')
+      return drawFleetShips(g,p.x,p.y,ang,amt,rid,c,skin,t,f.seed);
+    const era=SV.eraOf(f.owner), ca=Math.cos(ang),sa=Math.sin(ang);
+    if(!tier){
+      for(let i=0;i<Math.max(1,Math.min(3,Math.ceil(amt/4)));i++){
+        const a=i?-9:1,b=i===0?0:i===1?-5:5;
+        flagship(g,p.x+a*ca-b*sa,p.y+a*sa+b*ca,ang,5,era.mid,c,null,t+i);
+      }
+      return 10;
+    }
+    const size=[0,10,13,16][tier], kind=tier===1?era.mid:era.big;
+    for(const d of [-1,1]){
+      const x=p.x-ca*size-sa*d*size*.77,y=p.y-sa*size+ca*d*size*.77;
+      if(tier===1 && skin){g.save();g.translate(x,y);g.rotate(ang);boatSkin(g,skin,c);g.restore()}
+      else flagship(g,x,y,ang,size*.56,era.mid,c,skin,t+d);
+    }
+    if(tier===3){
+      flagship(g,p.x-ca*26,p.y-sa*26,ang,5,era.mid,c,skin,t);
+    }
+    flagship(g,p.x+ca*4,p.y+sa*4,ang,size,kind,c,skin,t);
+    return size+4;
+  }
+
+  // These short cues never create projectiles or delay combat resolution.
+  let contacts=[];
+  function contact(q,kind,angle=0){
+    if(contacts.length>=24)contacts.shift();
+    contacts.push({x:q.x,y:q.y,kind,angle,start:time});
+  }
+  function drawContacts(){
+    for(const h of contacts){
+      const u=(time-h.start)/.72;
+      ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.angle);
+      ctx.globalAlpha=(1-u)*.86;
+      const land=h.kind==='land', smoke=h.kind==='broadside';
+      for(const d of [-1,1]){
+        if(smoke && u<.18){ctx.fillStyle='#ffe3a5';ctx.beginPath();ctx.arc(d*10,0,5*(1-u),0,6.284);ctx.fill()}
+        if(land||smoke)for(let j=0;j<5;j++){
+          ctx.globalAlpha=.5*(1-u);ctx.fillStyle=land?'#d5af78':j%2?'#fff5dc':'#b8bcbd';
+          ctx.beginPath();ctx.arc(d*(10+u*9)+Math.cos(j*4)*4,Math.sin(j*4)*5-u*10,3+5*u,0,6.284);ctx.fill();
+        }
+        if(!land)for(let j=0;j<10;j++){
+          ctx.globalAlpha=.86*(1-u);
+          ctx.fillStyle=h.kind==='prize'&&j%2?'#ffd379':'#dcfcff';
+          ctx.fillRect(Math.sin(j*5)*(4+u*25),d*(4+u*(24+j)-u*u*12),2,3);
+        }
+      }
+      ctx.restore();
+    }
+  }
+  function clashVisual(a,b,p,q,naval) {
+    if(a.turtle||b.turtle||a.fire||b.fire||naval && RULES.corvus && (a.owner===1&&a.amt>0||b.owner===1&&b.amt>0))return;
+    if([a,b].some((f,i)=>f.owner!==1 && (race(f.owner).id==='fog' || fogHid((i?q:p).x,(i?q:p).y,f.owner) || RULES.night && !(f.seenUntil>clock))))return;
+    const early = RULES.corvus || ['ea2','ea3','ea4','ar15'].includes(mission?.id) ||
+      [a,b].some(f=>['early','viking'].includes(SV.eraOf(f.owner).men));
+    const kind=!naval?'land':early||a.ram||b.ram?'spray':'broadside';
+    contact({x:(p.x+q.x)/2,y:(p.y+q.y)/2},kind,fang(a));
+  }
+
   function drawFleetShips(g, x, y, ang, amt, rid, c, skin, t, wob = 0) {
     const tier = fleetTier(amt), ca = Math.cos(ang), sa = Math.sin(ang);
     const hull = skin ? (SKIN_ARMY[skin] || c) : '#7a5a38', sail = skin ? SAILS[skin] || '#eee' : c, trim = skin ? (skin === 'pirate' ? '#e8e2d0' : c) : '#f3ead6';
@@ -2904,8 +3128,14 @@ const FORM=[
 function armyAt(g,x,y,ang,tier,H,team,t,st,era,skin,seed){
  const ca=Math.cos(ang),sa=Math.sin(ang),c=Math.cos(ang);if(st){if(c>0.15)st.f=1;else if(c<-0.15)st.f=-1;}const f=st?st.f:(c>=0?1:-1);
  const col=(skin&&skin!=='default'&&SKIN_ARMY[skin])||team,dust=DUST[skin]||DUST.default,sc=H/8;
- // dust behind the column
- for(let i=0;i<6;i++){const ph=(t*1.2+i/6+seed)%1,d=8+ph*26,o=Math.sin(i*2.3+seed)*6;g.fillStyle=dust+(0.35*(1-ph))+')';g.beginPath();g.arc(x-ca*d*sc-sa*o*sc,y-sa*d*sc+ca*o*sc*0.6,(1.5+ph*3)*sc,0,6.283);g.fill();}
+ const frozenGround=!!RULES.ice && iceCell(x,y);
+ // Keep snow and frozen crossings free of sand.
+ if(!frozenGround && t>0)for(let i=0;i<6;i++){const ph=(t*1.2+i/6+seed)%1,d=8+ph*26,o=Math.sin(i*2.3+seed)*6;g.fillStyle=dust+(0.35*(1-ph))+')';g.beginPath();g.arc(x-ca*d*sc-sa*o*sc,y-sa*d*sc+ca*o*sc*0.6,(1.5+ph*3)*sc,0,6.283);g.fill();}
+ if(!frozenGround && t>0)for(let i=1;i<=4;i++){
+   const d=(i+((t*3)%1))*6, side=(i%2?1:-1)*2;
+   g.fillStyle='rgba(58,37,20,'+(.36-i*.07)+')';
+   g.beginPath();g.ellipse(x-ca*d-sa*side,y-sa*d+ca*side,1.8,.9,ang,0,6.284);g.fill();
+ }
  const us=FORM[tier].map(([lx,ly,k],i)=>({x:x+(lx*ca-ly*0.75*sa)*sc,y:y+(lx*sa+ly*0.75*ca)*sc*0.85,k,i}));
  us.sort((a,b)=>a.y-b.y).forEach(u=>{g.save();g.translate(u.x,u.y);g.rotate(f*0.12*sa);g.scale(f,1);
   if(u.k==='s')soldier(g,H,col,era,t,u.i*1.7+seed,era==='modern'?'gun':'spear');else if(u.k==='b')soldier(g,H,col,era,t,u.i*1.7+seed,'banner');else if(u.k==='h')horse(g,H*1.1,col,era,t,u.i+seed);else{if(era==='modern')cannon(g,H*1.2,col,t,seed);else tower(g,H,col,t,seed);}
@@ -2978,7 +3208,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   let shipMid = null, shipMidFor = null;
   function drawShipNode(n, r, c) {
     if (shipMidFor !== nodes) { shipMidFor = nodes; shipMid = nodes.reduce((a, m) => a + m.x, 0) / Math.max(1, nodes.length); }
-    const x = n.x, y = n.y, ang = n.x > shipMid ? Math.PI : 0, k = r / 12, fl = FLEETRE.test(n.label || '');
+    const x = n.x, y = n.y, ang = n.heading ?? (n.x > shipMid ? Math.PI : 0), k = r / 12, fl = FLEETRE.test(n.label || '');
     ctx.fillStyle = c + '1c'; ctx.beginPath(); ctx.arc(x, y, r * 1.3, 0, 6.283); ctx.fill();
     ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.setLineDash([7, 4]); ctx.beginPath(); ctx.arc(x, y, r * 1.12, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -3097,7 +3327,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       let a = Math.floor(s.count * ratio), path = pathFor(s, t, 1, a);
       if (!path && a > reefMax() && RULES.reefs) { path = pathFor(s, t, 1, 0); a = reefMax(); reefCut = true; }
       if (!path) continue;
-      paths.push(path); ok++; amt += a; live += a * survival(path.pts, path.modes, 1, forts.filter(f => f !== t));
+      paths.push(path); ok++; amt += a; live += a * survival(path.pts, path.modes, 1, forts.filter(f => f !== t), path.durs);
       k = hitK(1, t, path.modes[path.modes.length - 1] === 1);
     }
     if (!ok) return { txt: '갈 수 있는 길이 없어요', ok: false, paths };
@@ -3295,14 +3525,17 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     }
 
     // units
-    drawSeaHits();
-    const lod = z < 0.6, labels = [];
+    drawSeaHits(); drawContacts();
+    const lod = z < 0.6, labels = [], transfers = [];
     for (const f of fleets) {
       const p = fpos(f); if (!vis(p.x, p.y) || (!RULES.dust && (RULES.night ? f.owner !== 1 && !(f.seenUntil > clock) : fogHid(p.x, p.y, f.owner)))) continue;
       const hidden = f.owner !== 1 && race(f.owner).id === 'fog';
       const shroud = P[f.owner].shroud > clock;
       const ang = fang(f), c = TEAM[f.owner].c, ca = Math.cos(ang), sa = Math.sin(ang);
-      const navy = f.chasing && f.chase ? !f.chase.land : fmode(f) === 1;
+      const navy = fmode(f) === 1;
+      if(f.wait>0 && !hidden && !shroud && f.owner===1){
+        transfers.push({x:p.x,y:p.y,navy,progress:1-f.wait/EMBARK});
+      }
       ctx.globalAlpha = hidden ? 0.28 : shroud ? 0.6 : 1;
       if (f.wait > 0) { ctx.strokeStyle = c; ctx.lineWidth = 2 * S; ctx.setLineDash([3 * S, 3 * S]); ctx.beginPath(); ctx.arc(p.x, p.y, 11, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - f.wait / EMBARK)); ctx.stroke(); ctx.setLineDash([]); }
       const skin = f.owner === 1 && meta.equip.fleet !== 'default' ? meta.equip.fleet : null;
@@ -3330,8 +3563,11 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       let reach = 8;
       const st = f._fl || (f._fl = { f: Math.cos(ang) >= 0 ? 1 : -1 }), amtD = hidden ? 3 : f.amt;
       if (navy && f.turtle) reach = drawTurtle(ctx, p.x, p.y, ang, c);
-      else if (navy) { reach = drawFleetShips(ctx, p.x, p.y, ang, amtD, rid, c, skin, time, f.seed); if (f.fire || f.burnUntil > clock) flames(ctx, p.x, p.y - 2, 7, f.seed); }
-      else reach = SV.troops(ctx, p.x, p.y, ang, amtD, c, skin, time, st, f.owner, f.seed);
+      else if (navy) { reach = movingFleet(ctx,p,ang,amtD,rid,c,skin,time,f); if (f.fire || f.burnUntil > clock) flames(ctx, p.x, p.y - 2, 7, f.seed); }
+      else {
+        const march=f.wait>0?0:clock;
+        reach=SV.troops(ctx,p.x,p.y,ang,amtD,c,skin,march,st,f.owner,f.seed);
+      }
       ctx.globalAlpha = 1;
       if (!hidden) labels.push({ x: p.x, y: p.y, o: f.owner, a: f.amt, off: Math.max(reach * 0.75, 7) + 3 * S });
       if (!hidden && !f.done) { const k = seaK(f); if (k < 0.7 || k > 1.3) pill(`×${k.toFixed(k < 1 ? 2 : 1).replace(/0$/, '')}`, p.x, p.y - Math.max(reach, 8) - 10 * S, k < 1 ? '#bfe6ff' : '#ffe6a8', k < 1 ? '#7fb8e088' : '#ffd27a88', 9); }   // how much faster or slower this fleet sails right now
@@ -3460,6 +3696,16 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     }
     if (hoverT && pr) pill(pr.txt, hoverT.x, hoverT.y - rad(hoverT) * 1.65 - 12 * S, pr.ok ? '#ffb547' : '#ef9aab', pr.ok ? '#ffb54788' : '#ef5d7a88');
 
+    // A port can host several simultaneous transfers. Show one progress cue per direction.
+    const badges = new Set();
+    for(const entry of transfers){
+      const {x,y,navy,progress}=entry, key=x+','+y+','+navy;
+      if(badges.has(key))continue;
+      badges.add(key);
+      const py=y-(navy?52:72)*S;
+      pill(navy?'승선 중':'상륙 중',x,py,'#fff3d4','#edb65a',11);
+      ctx.fillStyle='#ffd17b';ctx.fillRect(x-19*S,py+8*S,38*S*progress,2*S);
+    }
     for (const e of fx) { if(e.wave){breakingWave(ctx,e.x,e.y,e.r,e.t);continue;} ctx.strokeStyle = e.c; ctx.globalAlpha = Math.max(0, 1 - e.t / e.life); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + e.t * 70, 0, 6.28); ctx.stroke(); }
     for (const s of sparks) { ctx.globalAlpha = Math.max(0, s.life * 1.6); ctx.fillStyle = s.c; ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3); }
     for (const q of pops) {   // floating impact numbers and callouts
@@ -4077,7 +4323,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   $('pSet').addEventListener('click', gesture(() => { feel('tick'); showSettings(); }));
   // ----- dev mode: memos taken anywhere, with the screen and battle state, gathered on the home screen to copy in one go -----
   // ----- patch log: what changed in each mission, shown only in dev mode so a playtest can check it -----
-  const PATCH_LATEST = 'v104';
+  const PATCH_LATEST = 'v105';
   const PATCH_LOG = {
     ea1: [['v103', ['연환선 36→52, 조조 본영 60→90 (불 없이 밀면 비싸게)']]],
     ea2: [['v103', ['강 어귀에 좁은 물목: 30명 넘는 함대는 강을 못 거슬러 오름', '기슭 진영 20→28, 포위 진영 36→50', '적 한 단계 강하게, 중립 섬 병력 2배']]],
@@ -4138,10 +4384,11 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     mr9: [['v71', ['달군 포탄: 8초 동안 초당 10% 태우고 곁의 배로 옮겨붙음', '공격 10번(점점 커짐), 스페인 육군 북쪽 공격']], ['v73', ['떠다니는 포대: 9초마다 가까운 내 거점을 포격(병력 10%)', '사거리 안 내 요새가 달군 포탄으로 달궈 막대(주황)가 차면 포대에 불, 8초 침묵']]],
     mr10: [['v71', ['말굽 진 다섯 척 모두 포대(병력 46~56)', '화선 3번·40초마다 다시 채움, 적 화선도 옴']], ['v72', ['화선 카드: 불이 꺼지기 전에 차지하면 내 병력도 타요']], ['v73', ['이브라힘 난이도 보통, 공격 시작 45초부터', '반격 34초마다 22명부터, 적 화선 45초마다']]],
   };
+  (PATCH_LOG.mr2 ||= []).push(['v105',['해상 교전에서 이긴 함대에만 나포 병력 합류']]);
   const patchOf = id => PATCH_LOG[id] || null;
   const patchLast = id => { const p = patchOf(id); return p ? p[p.length - 1] : null; };
   const patchText = id => { const p = patchLast(id); return p ? `${p[0]} 패치 · ${p[1].join(' · ')}` : ''; };
-  const BUILD = 'v104', DEV_VER = BUILD;
+  const BUILD = 'v105', DEV_VER = BUILD;
   // experimental rules (v102): switched per device from Settings, and only while dev mode is on, so other players never get them
   const EXP_NAME = { pin: '협공', mom: '기세', hold: '버티기', pack: '과밀', raid: '빈집', big: '감속', slow: '0.85배' };
   let EXP = store.get('exp', {});
@@ -4193,7 +4440,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       li.append(d, x); ul.append(li);
     });
     const latest = Object.entries(PATCH_LOG).filter(([, p]) => p[p.length - 1][0] === PATCH_LATEST).map(([id]) => { const m = REGIONS.flatMap(r => r.missions || []).find(x => x.id === id); return m ? m.name : id; });
-    $('memoPatchNote').textContent = latest.length ? `${PATCH_LATEST} 패치에서 바뀐 미션: ${latest.join(', ')}` : 'v104 · 공통 바다·육지 경계·항적·해상 점령 연출';
+    $('memoPatchNote').textContent = latest.length ? `${PATCH_LATEST} 패치에서 바뀐 미션: ${latest.join(', ')}` : 'v105 · 해상 교전·항로·육해 전환·보상·시간대';
     const nNew = memoNew().length, nSent = memos.length - nNew;
     $('memoListNote').textContent = memos.length ? `새 메모 ${nNew}개 · 전달한 메모 ${nSent}개. 복사하면 그 메모들은 '전달함'으로 표시돼요. 복사가 안 되면 아래 칸을 길게 눌러 전체 선택해 복사하세요.` : '아직 메모가 없어요. 설정에서 개발 모드를 켜면 화면 오른쪽 메모 버튼으로 남길 수 있어요.';
     $('memoCopy').textContent = nNew ? `새 메모 복사 (${nNew})` : '전체 다시 복사'; $('memoClearSent').textContent = `전달한 메모 지우기 (${nSent})`; $('memoClearSent').disabled = !nSent;
@@ -6515,16 +6762,22 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   // Part 1 (Mediterranean, Middle East, Africa) is hand-made since the 2026-10 rework: each mission sets its own opponents.
   // coarse coastlines for the globe [lon, lat]
   // Night, dawn and dusk only where the battle behind the mission was fought then (or the mission says so)
+  // Mood only. Visibility, weather and scenario clocks still come from RULES.
   const MISSION_TOD = {
-    mr1: ['dawn', '페르시아 함대는 밤새 해협 입구를 지키며 노를 저었고, 싸움은 새벽에 시작됐어요.'],
-    md3: ['dawn', '페르시아 함대는 밤새 해협 입구를 지키며 노를 저었고, 싸움은 새벽에 시작됐어요.'],
-    md5: ['dusk', '폭풍이 몰려오기 전, 해 질 녘의 에게해.'],
-    md8: ['night', '기원전 413년, 아테네군은 에피폴라이 고지를 달밤에 기습했다가 어둠 속 혼전 끝에 무너졌어요.'],
-    md10: ['night', '안개와 어둠을 틈탄 크레타 앞바다의 밤 작전.'],
-    af3: ['night', '1798년 8월 1일 해 질 무렵 시작된 전투는 밤새 이어졌고, 밤 10시쯤 프랑스 기함 로리앙이 폭발했어요.'],
-    af7: ['night', '1804년 2월 16일 밤, 디케이터의 대원들이 항구에 숨어들어 나포된 필라델피아호를 불태웠어요.'],
+    dawn: 'ea2 ea6 ea7 ea11 mr1 mr5 mx1 mx6 ar1 ar8 ar12 cb3 cb6 nx1 nx9',
+    dusk: 'ea3 ea9 mr4 mr7 mr10 mx4 mx7 mx10 ar2 ar6 ar15 cb2 cb4 cb9 cb12 nx2 nxv nx7',
+    night: 'ea1 mr3 mx3 cb7'
   };
-  for (const r of REGIONS) for (const m of r.missions || []) if (MISSION_TOD[m.id]) [m.tod, m.todNote] = MISSION_TOD[m.id];
+  const lightNotes = {
+    dawn:'물안개 사이로 새벽빛이 비쳐요.',
+    dusk:'해 질 녘의 빛이 물결 위로 길게 번져요.',
+    night:'어두운 수면에 달빛이 비쳐요.'
+  };
+  for(const r of REGIONS)for(const m of r.missions||[]){
+    if(m.tod)continue;
+    const phase=Object.keys(MISSION_TOD).find(k=>MISSION_TOD[k].split(' ').includes(m.id));
+    if(phase){m.tod=phase;m.todNote=lightNotes[phase];}
+  }
   const TOD_LABEL = { night: '🌙 야간 전투', dawn: '🌅 새벽 전투', dusk: '🌇 해 질 녘 전투' };
 
   const LANDS = [
@@ -7678,6 +7931,10 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     if (Vs) { const v = tagNode(Vs.tag);
       if (v) { // the ship works down the channel a stage at a time
         if (Vs.i === undefined) { Vs.i = 0; Vs.next = Vs.at; }
+        if(Vs.i<Vs.wps.length-1){
+          const next=Vs.wps[Vs.i+1];
+          v.heading=Math.atan2(next[1]-v.y,next[0]-v.x);
+        }
         if (Vs.i < Vs.wps.length - 1 && !Vs.mv && clock >= Vs.next) { Vs.mv = { t0: clock, a: [v.x, v.y], b: Vs.wps[Vs.i + 1] }; toast(Vs.goSay || '바사 호가 다음 물길로 나아가요'); }
         if (Vs.mv) { const u = Math.min(1, (clock - Vs.mv.t0) / Vs.moveT); v.x = Vs.mv.a[0] + (Vs.mv.b[0] - Vs.mv.a[0]) * u; v.y = Vs.mv.a[1] + (Vs.mv.b[1] - Vs.mv.a[1]) * u;
           if (u >= 1) { Vs.mv = null; Vs.i++; Vs.next = clock + Vs.every; relink(); if (Vs.i >= Vs.wps.length - 1) { Vs.out = true; eventCard('vasaOut', nodeF(v), Vs.outTitle, Vs.outText, 'relief'); } } }
@@ -7919,16 +8176,39 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   }
   function showWhy(el, r, on) { el.hidden = !on; if (on) el.innerHTML = whyHtml(r); }
   const rewardText = p => p > 0 ? `+${p} 진주 · 보유 ${meta.pearls}` : `보유 진주 ${meta.pearls}`;
+  function awardPanel(prefix, result, celebrate) {
+    const name=$(prefix+'Name'), stars=$(prefix+'Stars'), reward=$(prefix+'Reward');
+    name.textContent=mission ? missionRegion.name+'  ·  '+mission.name : '자유 전투';
+    stars.classList.toggle('awardStars',celebrate);
+    if(mission && result.win){
+      stars.innerHTML=[1,2,3].map(i=>`<i class="${i<=result.stars?'earned':'off'}" style="--delay:${(i-1)*.17}s">★</i>`).join('');
+      stars.setAttribute('aria-label',`별 3개 중 ${result.stars}개`);
+    }
+    cancelAnimationFrame(reward._count);
+    reward.classList.toggle('paid',result.reward>0);
+    reward.textContent=rewardText(result.reward);
+    if(result.reward<=0)return;
+    const total=result.reward, amount=document.createElement('b');
+    reward.replaceChildren(amount,'보유 '+meta.pearls);
+    const animated=celebrate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start=performance.now();
+    function count(now){
+      const u=animated?Math.min(1,Math.max(0,(now-start-320)/520)):1;
+      amount.textContent='진주 +'+Math.round(total*(1-(1-u)**3));
+      if(u<1 && amount.isConnected)reward._count=requestAnimationFrame(count);
+    }
+    count(start);
+  }
   function victory() {
     if (wonOnce) return;
     wonOnce = true; lastRes = settle(true);
     seaAmb(false); state = 'won'; tapSel = null; aiming = false; feel('win');
     $('coach').hidden = true;
-    $('winTitle').textContent = mission ? '임무 완수!' : '승리!';
+    $('winTitle').textContent = mission ? '임무 완수' : '승리!';
     $('winStars').hidden = !mission; $('winStars').innerHTML = starHtml(lastRes.stars); showWhy($('winWhy'), lastRes, !!mission);
     $('winText').textContent = gst.nelson && mission && mission.id === 'nx11' ? '포대 절반을 잃은 덴마크가 휴전을 받아들였어요. 넬슨은 요새까지 가지 않고, 신호를 못 본 척한 채 전투를 끝냈어요. 여기서 끝내도 되고, 요새 점령까지 계속할 수도 있어요.' : mission && mission.epilogue ? mission.epilogue : mission ? '목표를 달성했어요. 여기서 끝내도 되고, 남은 적을 끝까지 몰아낼 수도 있어요.' : '승리 조건을 달성했어요. 여기서 끝내도 되고, 바다를 완전히 점령할 때까지 계속할 수도 있어요.';
     $('winReward').textContent = rewardText(lastRes.reward);
-    $('winOv').hidden = false;
+    $('winOv').hidden = false; awardPanel('win',lastRes,true);
   }
   $('contBtn').addEventListener('click', gesture(() => {
     overtime = true; state = 'play'; $('winOv').hidden = true; seaAmb(true); feel('send');
@@ -7970,7 +8250,9 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       $('endStars').hidden = true; $('endWhy').hidden = true; $('nextBtn').hidden = true; $('mapBtn').hidden = true; $('setBtn').hidden = false;
       $('againBtn').textContent = '한 판 더'; $('againBtn').classList.remove('alt');
     }
+    $('endOv').classList.toggle('wonPanel',!!ok);
     $('endOv').hidden = false;
+    awardPanel('end',r,ok && !wonOnce);
   }
   function showReward(p) { $('endReward').textContent = rewardText(p); }
   function pause() {
@@ -8276,7 +8558,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   const thumbCache = {};
   function missionThumb(m) {
     if (thumbCache[m.id]) return thumbCache[m.id];
-    const keep = { mission, RULES, TH, sceneId, TOD, GW, GH, WW, WH, mask, iceMask, nodes, distSea, distLand, authored, glints };
+    const keep = { mission, RULES, TH, sceneId, TOD, mainlandBorder, GW, GH, WW, WH, mask, iceMask, nodes, distSea, distLand, authored, glints };
     const lk = document.createElement('canvas'); lk.width = landCv.width; lk.height = landCv.height; if (lk.width) lk.getContext('2d').drawImage(landCv, 0, 0);
     let out = null;
     try {
@@ -8305,7 +8587,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       if (mech.length > 18) mech = cs[0] || lr || m.place;
       out = { cv, ww: cv.width, wh: cv.height, year: yr, cap: mech.length > 18 ? mech.slice(0, 17) + '…' : mech };
     } finally {
-      ({ mission, RULES, TH, sceneId, TOD, GW, GH, WW, WH, mask, iceMask, nodes, distSea, distLand, authored, glints } = keep);
+      ({ mission, RULES, TH, sceneId, TOD, mainlandBorder, GW, GH, WW, WH, mask, iceMask, nodes, distSea, distLand, authored, glints } = keep);
       lctx.setTransform(1, 0, 0, 1, 0, 0); landCv.width = lk.width; landCv.height = lk.height; if (lk.width) lctx.drawImage(lk, 0, 0);
     }
     thumbCache[m.id] = out; return out;
@@ -8380,7 +8662,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     if (home) {
       const fx = home.x + 22, fy = home.y + 14 + Math.sin(time * 1.6) * 1.2;
       g.save(); g.translate(fx, fy); g.scale(1.3, 1.3);
-      drawFleetShips(g, 0, 0, -0.35 + Math.sin(time * 0.8) * 0.05, 60, (RACES[raceIx] || RACES[0]).id, TEAM[1].c, meta.equip.fleet !== 'default' ? meta.equip.fleet : null, time, 0);
+      movingFleet(g,{x:0,y:0}, -0.35 + Math.sin(time * 0.8) * 0.05, 60, (RACES[raceIx] || RACES[0]).id, TEAM[1].c, meta.equip.fleet !== 'default' ? meta.equip.fleet : null, time,{owner:1,seed:0});
       g.restore();
     }
     // compass rose
@@ -8928,7 +9210,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       const ang = -0.3, ca = Math.cos(ang), sa = Math.sin(ang), px = w * 0.6 + Math.sin(t * 0.8) * 3, py = h * 0.5;
       g.save(); g.translate(px, py); g.scale(1.45, 1.45); g.translate(-px, -py);
       if (!fleetTrail(g, id, px - ca * 10, py - sa * 10, ca, sa, t, 0.4)) { const tr = g.createLinearGradient(px, py, px - ca * 40, py - sa * 40); tr.addColorStop(0, '#ffb54766'); tr.addColorStop(1, '#ffb54700'); g.strokeStyle = tr; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py); g.lineTo(px - ca * 40, py - sa * 40); g.stroke(); }
-      drawFleetShips(g, px, py, ang, 150, (RACES[raceIx] || RACES[0]).id, '#ffb547', id === 'default' ? null : id, t);
+      movingFleet(g,{x:px,y:py}, ang, 150, (RACES[raceIx] || RACES[0]).id, '#ffb547', id === 'default' ? null : id, t,{owner:1,seed:0});
       g.restore();
     }
   }
