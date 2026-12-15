@@ -1,9 +1,48 @@
-// v105 · network first and past the 10-minute browser cache GitHub Pages sets, so every patch arrives as soon as you're online; the last copy keeps the game playable offline
-const C = 'seven-seas-v105';
+// v106 · network first, with an offline copy of the game in this scope
+const C = 'seven-seas-v106';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).catch(() => {})); });
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
+const scope = self.registration.scope;
+const assets = new Set(FILES.map(file => new URL(file, scope).href));
+
+self.addEventListener('install', event => {
+  // A failed update must leave the last working offline version in place.
+  event.waitUntil((async () => {
+    const cache = await caches.open(C);
+    await cache.addAll(FILES.map(file => new Request(new URL(file, scope), { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key !== C && /^seven-seas-v\d+$/.test(key)) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  url.search = '';
+  url.hash = '';
+  if (!assets.has(url.href)) return;
+  const key = url.href;
+  const response = fetch(req, { cache: 'no-cache' });
+  // Keep the write alive even after the page receives its response.
+  event.waitUntil(response.then(async r => {
+    if (!r.ok || r.redirected) return;
+    const copy = r.clone();
+    const cache = await caches.open(C);
+    await cache.put(key, copy);
+  }).catch(() => {}));
+  event.respondWith(response.then(r => {
+    if (!r.ok && r.status >= 500) throw Error('server unavailable');
+    return r;
+  }).catch(async () => {
+    const cache = await caches.open(C);
+    return await cache.match(key) || (req.mode === 'navigate' && await cache.match(new URL('index.html', scope))) || Response.error();
+  }));
 });

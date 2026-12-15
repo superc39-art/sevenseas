@@ -1,4 +1,37 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>일곱 바다 쟁탈전</title><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#08151f"><meta name="color-scheme" content="dark"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="일곱 바다"><style>[hidden]{display:none!important}html,body{margin:0;height:100%;background:#08151f}@media (prefers-color-scheme: dark){html,body{background:#08151f}}</style></head><body><title>일곱 바다 쟁탈전</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>일곱 바다 쟁탈전</title><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#08151f"><meta name="color-scheme" content="dark"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="일곱 바다"><style>[hidden]{display:none!important}html,body{margin:0;height:100%;background:#08151f}@media (prefers-color-scheme: dark){html,body{background:#08151f}}/* Keep the map legible while the existing result has already been settled. */
+#finishScene {
+  position:absolute; inset:0; width:100%; height:100%; z-index:24; padding:0;
+  border:0; color:#fff6dc; background:transparent; cursor:pointer;
+  font:inherit; display:flex; justify-content:center; align-items:flex-end;
+}
+#finishScene[hidden] {display:none}
+#finishScene.above {align-items:flex-start}
+#finishScene .finish-strip {
+  display:grid; justify-items:center; gap:4px; padding:16px 12px 13px; width:100%;
+  background:linear-gradient(transparent,#051723e8 32%,#051723fa);
+}
+#finishScene.above .finish-strip {background:linear-gradient(#051723fa,#051723e8 70%,transparent)}
+#finishScene small {color:#96e5dc;font-size:12px;font-weight:700;letter-spacing:.08em}
+#finishMessage {font:clamp(20px,6vw,27px)/1.25 var(--f-display);text-wrap:balance}
+#finishScene .finish-skip {font-size:12px;color:#bed1db;line-height:1.4}
+#finishScene:focus-visible {outline:2px solid #95e8e1;outline-offset:-3px}
+#stage.finishing :is(#goal,#coach,#mini,#fitBtn,#toast) {visibility:hidden}
+#wrap:has(#stage.finishing) #ratios {pointer-events:none;opacity:.5}
+@media(max-height:480px){
+  #finishScene .finish-strip{padding:9px;gap:1px}
+  #finishMessage{font-size:18px}
+  #finishScene small {display:none}
+}
+/* Keep achievement names visible without obscuring the objective or the results. */
+#wrap:has(.finishing, #winOv:not([hidden]), #endOv:not([hidden])) #achPop {
+  top:max(3px,env(safe-area-inset-top)); min-width:0; padding:3px 10px;
+  gap:6px; max-width:95%; white-space:nowrap;
+  & canvas {width:29px;height:29px}
+  & small, & b {display:inline;font-size:13px}
+  & small {margin-right:6px}
+  & span {display:none}
+}
+</style></head><body><title>일곱 바다 쟁탈전</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -665,6 +698,12 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       </div>
     </div>
 
+    <button id="finishScene" type="button" hidden aria-label="목표 달성 연출 건너뛰기">
+      <span class="finish-strip"><small id="finishMission"></small>
+        <strong id="finishMessage" role="status"></strong>
+        <span class="finish-skip">화면을 눌러 건너뛰기</span>
+      </span>
+    </button>
     <div class="overlay" id="winOv" hidden>
       <div class="panel">
         <div class="resultName" id="winName"></div>
@@ -815,7 +854,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   // ---------- haptics ----------
   const canVibrate = typeof navigator.vibrate === 'function';
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const PAT = { ach: [20, 40, 20, 40, 60], pick: 8, tick: 6, send: 14, upg: [14, 40, 22], capture: [18, 50, 30], lost: [70, 40, 70], clash: 10, win: [30, 60, 30, 60, 120], lose: [260], skill: [10, 30, 10, 30, 24], deny: 30 };
+  const PAT = { pincer:[13,35,23], ach: [20, 40, 20, 40, 60], pick: 8, tick: 6, send: 14, upg: [14, 40, 22], capture: [18, 50, 30], lost: [70, 40, 70], clash: 10, win: [30, 60, 30, 60, 120], lose: [260], skill: [10, 30, 10, 30, 24], deny: 30 };
   let inGesture = false, lastHap = 0;
   function haptic(kind) {
     if (!hapOn) return;
@@ -899,6 +938,11 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   };
   const CAP_DEFAULT = [[784, 1175, 1568], [698, 1047, 1397], [880, 1319, 1760]];
   const SND = {
+    pincer: t => {
+      tone(392,t,.13,{type:'triangle',vol:.075});
+      tone(587,t+.055,.18,{type:'triangle',vol:.085});
+      tone(784,t+.09,.24,{vol:.048});
+    },
     pick:    t => tone(620 * jit(), t, 0.09, { type: 'triangle', vol: 0.12 }),
     tick:    t => tone(1150 * jit(), t, 0.045, { type: 'triangle', vol: 0.06 }),
     send:    (t, a = {}) => { const fx = a.skin && FLEET_SND[a.skin]; launchBase(t, a.amt || 10, !fx); if (fx) fx(t + 0.02); },
@@ -1648,12 +1692,74 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     ctx.restore();
   }
 
+  // Visual pose only. Walk back along the final sea edge, including curved routes.
+  function approachPose(f,arrived=false){
+    const n=f.to;
+    if(!n?.owner||n.owner===f.owner||pal(n.owner,f.owner)||f.fire||f.turtle||f.ram||RULES.corvus||f.chase||f.scout||f.anchorShip||f.wait>0||f.blocked||!fmode(f)||drawHid(n))return;
+    if(f.owner!==1&&(race(f.owner).id==='fog'||P[f.owner].shroud>clock||RULES.night&&!(f.seenUntil>clock)))return;
+    const pts=f.pts,end=pts.length-1;
+    if(dist(pts[end],n)>2)return;
+    let first=end-1;
+    while(first>0&&f.via[first]===BEND)first--;
+    if(f.seg<first)return;
+    let total=0,left=0;
+    for(let k=first;k<end;k++){
+      const d=dist(pts[k],pts[k+1]);total+=d;
+      if(k>=f.seg)left+=d*(k===f.seg?1-f.p:1);
+    }
+    const stop=Math.min(rad(n)+52,total*.59);
+    if(stop<rad(n)+16||left>stop+16)return;
+    const blend=Math.max(0,1-Math.max(0,left-stop)/16);
+    let back=Math.max(left,stop);
+    if(left>stop)back=stop+(left-stop)*(1-blend*.5);
+    let k=end-1;
+    while(k>first&&back>dist(pts[k],pts[k+1])){back-=dist(pts[k],pts[k+1]);k--}
+    const b=pts[k+1],a=pts[k],dir=Math.atan2(b.y-a.y,b.x-a.x);
+    const x=b.x-back*Math.cos(dir),y=b.y-back*Math.sin(dir);
+    const bearing=Math.atan2(n.y-y,n.x-x),u=arrived?1:Math.max(0,1-left/stop);
+    const turn=Math.min(1,u/.39);const eased=turn*turn*(3-2*turn);
+    const heading=dir+eased*(Math.atan2(Math.sin(bearing-dir),Math.cos(bearing-dir))+(Math.sin(bearing)>0?-1:1)*1.52);
+    return {x,y,heading,bearing,u,range:Math.max(0,Math.hypot(n.x-x,n.y-y)-rad(n)-2)};
+  }
+  function drawVolley(s,after=0){
+    if(s.u<.38||s.range<12)return;
+    ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.bearing);
+    for(const i of (meeting.size>=4?[0]:[-1,0,1])){
+      const phase=(s.u-.4-(i+1)*.065+after)/.47;
+      if(phase<0||phase>1.65)continue;
+      const y=i*7;
+      ctx.save();ctx.translate(0,y);
+      if(phase<.32){
+        ctx.globalAlpha=1-phase*.95;ctx.fillStyle='#ffbb4c';
+        ctx.beginPath();ctx.moveTo(6,-3);ctx.lineTo(14,-2);ctx.lineTo(21,0);ctx.lineTo(9,3);ctx.fill();
+        ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(9,0,3.5,0,6.29);ctx.fill();
+      }
+      if(phase<1){
+        const d=9+phase*(s.range-9);
+        ctx.strokeStyle='#ffdf90';ctx.lineWidth=1.45;ctx.beginPath();ctx.moveTo(Math.max(8,d-9),0);ctx.lineTo(d,0);ctx.stroke();
+        ctx.fillStyle='#fff9d5';ctx.strokeStyle='#b46c2b';ctx.lineWidth=.8;
+        ctx.beginPath();ctx.arc(d,0,2.35,0,6.29);ctx.fill();ctx.stroke();
+      }
+      for(let j=0;j<3;j++){
+        ctx.globalAlpha=Math.max(0,.7-phase*.49);ctx.fillStyle=j===0?'#fff9ea':'#c8d0d1';
+        ctx.beginPath();ctx.arc(9+j*2+phase*4,(j-1)*phase*4,2+phase*(4+j),0,6.29);ctx.fill();
+      }
+      if(phase>=1){
+        ctx.globalAlpha=Math.max(0,1-(phase-1)*1.65);ctx.fillStyle='#ffe1a0';
+        ctx.beginPath();ctx.arc(s.range,0,3+(phase-1)*8,0,6.29);ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   let seaHits=[];
   function shoreHit(n,f) {
     if(drawHid(n) || (f.owner!==1 && (race(f.owner).id==='fog' || P[f.owner].shroud>clock || RULES.night && !(f.seenUntil>clock))))return;
     const prev=f.pts[Math.max(0,Math.min(f.seg,f.pts.length-1)-1)];
     if(!prev)return;
-    seaHits.push({x:n.x,y:n.y,r:rad(n),a:Math.atan2(prev.y-n.y,prev.x-n.x),t:time});
+    const pose=approachPose(f,true);
+    const image=pose&&{owner:f.owner,seed:f.seed,amt:f.amt,rid:race(f.owner).id,skin:f.owner===1&&meta.equip.fleet!=='default'?meta.equip.fleet:null};
+    seaHits.push({pose,image,x:n.x,y:n.y,r:rad(n),a:pose?pose.bearing+Math.PI:Math.atan2(prev.y-n.y,prev.x-n.x),t:time});
     if(seaHits.length>20)seaHits.shift();
   }
   function drawSeaHits(){
@@ -1661,6 +1767,12 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     ctx.save();
     for(const h of seaHits){
       const u=(time-h.t)/.76;
+      if(h.pose&&u<.64&&cam.z>=.6){
+        const q=h.pose,f=h.image;
+        ctx.save();ctx.globalAlpha=Math.min(1,(.64-u)*2.5);
+        movingFleet(ctx,q,q.heading,f.amt,f.rid,TEAM[f.owner].c,f.skin,time,f);
+        ctx.restore();drawVolley(q,u);
+      }
       ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.a);
       for(let j=0;j<14;j++){
         ctx.fillStyle=j%2?'#e4faff':'#87ccd9';ctx.globalAlpha=.84*(1-u);
@@ -1800,7 +1912,8 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     ctx.globalAlpha = 1;
   }
   function finishMap(fit) {
-    contacts = []; seaHits = []; capFx = [];
+    lastTide=lastGust=-100;landing=null;arrivals=[];
+    meeting.clear();resumeSail.clear();remnants=[];contacts = []; seaHits = []; capFx = [];
     edgeFlags();
     if (RULES.fog) paintFog();
     paintLand();
@@ -1985,8 +2098,8 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
         f.amt = (sa - c.amt) / k + c.bounty; c.done = true; burst(c.x, c.y, '#ffd27a', 26); ring(c.x, c.y, 18, '#ffd27a', 1);
         if (f.owner === 1) contact(c,c.land?'land':c.foe?'spray':'prize',c.ang);
         const cn = c.name;
-        if (f.owner === 1 && c.foe) { gst.loot = (gst.loot || 0) + 1; toast(`${cn} 격파! 병력 +${c.bounty}`); feel('capture', { cap: meta.equip.cap }); shake = 0.4; }
-        else if (f.owner === 1) { gst.loot = (gst.loot || 0) + 1; meta.pearls += 15; meta.loot = (meta.loot || 0) + 1; saveMeta(); toast(`${cn} 나포! 병력 +${c.bounty} · 진주 +15`); feel('capture', { cap: meta.equip.cap }); }
+        if (f.owner === 1 && c.foe) { gst.loot = (gst.loot || 0) + 1; recentLoot={x:c.x,y:c.y,t:time}; toast(`${cn} 격파! 병력 +${c.bounty}`); feel('capture', { cap: meta.equip.cap }); shake = 0.4; }
+        else if (f.owner === 1) { gst.loot = (gst.loot || 0) + 1; recentLoot={x:c.x,y:c.y,t:time}; meta.pearls += 15; meta.loot = (meta.loot || 0) + 1; saveMeta(); toast(`${cn} 나포! 병력 +${c.bounty} · 진주 +15`); feel('capture', { cap: meta.equip.cap }); }
         else toast(`${teamName(f.owner)}${iga(teamName(f.owner))} ${cn}${eul(cn)} 가로챘어요`);
       } else { c.amt -= sa; if (f.owner === 1) gst.lostTroops = (gst.lostTroops || 0) + f.amt; f.amt = 0; f.done = true; burst(c.x, c.y, '#dde8ef', 10); }
     }
@@ -2044,8 +2157,8 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   function runEvent(e) {
     const say = t => { if (t) toast(t); };
     if (e.do === 'convoy') return spawnConvoy(e);
-    if (e.do === 'wind') { RULES.wind = e.to; RULES.windNext = null; say(`${e.say || '바람이 바뀌었어요'} · ${dirName(e.to)}쪽으로 1.4배, 반대로는 0.75배`); return; }
-    if (e.do === 'tide') {
+    if (e.do === 'wind') { lastGust=clock;RULES.wind = e.to; RULES.windNext = null; say(`${e.say || '바람이 바뀌었어요'} · ${dirName(e.to)}쪽으로 1.4배, 반대로는 0.75배`); return; }
+    if (e.do === 'tide') {lastTide=clock;
       if (RULES.current) { RULES.current.dir = e.to; RULES.current.next = null; if (e.drain) RULES.current.drain = e.drain; }
       if (e.wreck && RULES.current) {   // the turning water throws the enemy ships caught in the strait against each other
         let lost = 0;
@@ -2107,6 +2220,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     if (e.do === 'calm') { RULES.calm = { until: clock + e.secs, k: e.k ?? 0.35, mine: e.mine ?? 0.9, mute: !!e.mute }; say(e.say || `바람이 멎었어요! ${e.secs}초 동안 적 범선은 거의 멈추고 내 배는 그대로예요`); sound('upg'); return; }
     if (e.do === 'relief') {   // relief lands: a stronghold comes over to you with fresh troops
       const n = tagNode(e.tag); if (!n) return;
+      landing={...reliefRoute(n),at:clock,add:e.add};
       if (n.owner !== 1) { const prev = n.owner; n.count = e.add; capture(n, 1, prev); } else n.count += e.add;
       burst(n.x, n.y, '#ffd27a', 24); shake = 0.5;
       if (e.rout) { for (const m of nodes) if (m.owner === e.rout.team) { m.count *= 1 - e.rout.pct; burst(m.x, m.y, '#ffd27a', 8); } for (const s2 of script) if (s2.do === 'raid' && !s2.done && e.rout.stop) s2.done = true; }
@@ -2118,7 +2232,9 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
         if (!src) continue; const path = pathFor(src, d, d.owner, e.amt); if (path) launchAmt(src, d, d.owner, e.amt, path); }
       return say(e.say);
     }
-    if (e.do === 'reinforce') { const n = tagNode(e.tag); if (e.while) { const w = tagNode(e.while); if (!w || !w.owner || w.owner === 1) return; } if (n && n.owner && n.owner !== 1) { n.count = e.max ? Math.max(n.count, Math.min(e.max, n.count + e.add)) : n.count + e.add; ring(n.x, n.y, rad(n) * 1.3, TEAM[n.owner].c, 1.2); if (e.say !== null) say(e.say || `${teamName(n.owner)} 증원 +${e.add}`); } return; }
+    if (e.do === 'reinforce') { const n = tagNode(e.tag); if (e.while) { const w = tagNode(e.while); if (!w || !w.owner || w.owner === 1) return; } if (n && n.owner && n.owner !== 1) { const before=n.count;
+        n.count=e.max?Math.max(n.count,Math.min(e.max,n.count+e.add)):n.count+e.add;
+        if(n.count>before&&!drawHid(n))arrivals.push({n,t:clock,amount:Math.round(n.count-before)}); ring(n.x, n.y, rad(n) * 1.3, TEAM[n.owner].c, 1.2); if (e.say !== null) say(e.say || `${teamName(n.owner)} 증원 +${e.add}`); } return; }
     if (e.do === 'quakeWarn') { for (const t of e.sink) { const n = tagNode(t); if (n) n.quake = clock + e.secs; } shake = 0.5; eventCard('quake', nodeF(e.sink[0]), '땅이 흔들려요', `${e.secs}초 뒤 붉게 깜빡이는 거점이 바닷속으로 가라앉아요. 그 안의 병력과 그리로 가는 함대도 사라져요. 지금 빼세요.`); return; }
     if (e.do === 'quake') { for (const t of e.sink) { const n = tagNode(t); if (n) sinkNode(n); } say(e.say); feel('lost'); return; }
     if (e.do === 'raid') {
@@ -2143,7 +2259,11 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       n.count = Math.max(n.count, want + 6);
       let path = pathFor(n, to, n.owner, want), amt = want;
       if (!path && RULES.reefs) { path = pathFor(n, to, n.owner, 0); amt = Math.min(amt, reefMax()); }
-      if (path) { raidLaunch = true; if (launchAmt(n, to, n.owner, amt, path) && e.fire) fleets[fleets.length - 1].fire = true; raidLaunch = false; say(e.say); if (RULES.night && to.owner === 1 && e.say) to.alertUntil = clock + 6; }   // at night the raid's target is marked so you know where it will land
+      if (path) { raidLaunch = true; if (launchAmt(n,to,n.owner,amt,path)){
+        const sent=fleets[fleets.length-1];
+        if(e.fire)sent.fire=true;
+        if(e.free&&sent.modes[0]&&amt>=20)sent.offshoreAt=clock;
+      } raidLaunch = false; say(e.say); if (RULES.night && to.owner === 1 && e.say) to.alertUntil = clock + 6; }   // at night the raid's target is marked so you know where it will land
       if (e.free) n.count = keep;
     }
   }
@@ -2291,7 +2411,189 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   }
   function clearRoute(a) { a.route = null; a.routePts = null; }
 
+  // Both pincer checks remain in arrive(). Render only confirmed hits.
+  const quietMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let pincerMarks=[], lastTaken=null, recentLoot=null, lastChord=-10, finale=null;
+  function hitHeading(f) {
+    const pose=approachPose(f,true);
+    if(pose)return pose.bearing;
+    const k=Math.min(f.seg,f.pts.length-1),a=f.pts[Math.max(0,k-1)],b=f.pts[k];
+    return Math.atan2(b.y-a.y,b.x-a.x);
+  }
+  function markPincer(node,first,second,factor,combined) {
+    if(drawHid(node))return;
+    pincerMarks=pincerMarks.filter(p=>p.node!==node);
+    pincerMarks.push({node,first,second,factor,combined,began:time});
+    if(pincerMarks.length>6)pincerMarks.shift();
+    if(time-lastChord>.24){lastChord=time;feel('pincer')}
+  }
+  function resetHighlights(){
+    pincerMarks=[];lastTaken=null;recentLoot=null;lastChord=-10;
+    if(finale)closeHighlight(false);
+  }
+  function drawPincers(){
+    if(!pincerMarks.length)return;
+    const used=[];
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    for(const m of pincerMarks){
+      const t=time-m.began,n=m.node,r=rad(n)*cam.z+6;
+      if(t>1.34||drawHid(n))continue;
+      const x=(n.x-cam.x)*cam.z,y=(n.y-cam.y)*cam.z;
+      if(x<-r||x>W+r||y<-r||y>H+r)continue;
+      const fade=quietMotion.matches?1:1-smooth(.86,1.34,t);
+      const travel=quietMotion.matches?1:smooth(0,.34,t);
+      const strength=quietMotion.matches?0:Math.sin(travel*Math.PI);
+      ctx.save();ctx.translate(x,y);ctx.globalAlpha=fade;
+      // Use the firing position at sea, or the approach segment on land.
+      for(const hit of [m.first,m.second]){
+        ctx.save();ctx.rotate(hit.heading+Math.PI);
+        const tint=m.combined?(hit.m?'#80f0ff':'#ffbe72'):'#ffda78';
+        const d=r+1+21*(1-travel);
+        ctx.strokeStyle=tint;ctx.lineWidth=2.4;
+        ctx.beginPath();ctx.arc(0,0,r,-.42,.42);ctx.stroke();
+        for(let j=0;j<2;j++){
+          const X=d+j*8;ctx.beginPath();ctx.moveTo(X+5,-6);ctx.lineTo(X,0);ctx.lineTo(X+5,6);
+          ctx.strokeStyle='#08202b';ctx.lineWidth=5;ctx.stroke();
+          ctx.strokeStyle=tint;ctx.lineWidth=2.6;ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if(!quietMotion.matches&&t>=.22){
+        const u=Math.min(1,(t-.22)/.55);
+        ctx.globalAlpha=fade*(1-u)*.88;ctx.strokeStyle='#ffeaad';ctx.lineWidth=2.6-u*1.8;
+        ctx.beginPath();ctx.arc(0,0,r+u*26,0,6.29);ctx.stroke();
+      }
+      ctx.restore();
+      const text=(m.combined?'육해 협공':'협공')+'  ×'+m.factor;
+      ctx.save();ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+      const w=ctx.measureText(text).width+23;
+      const X=Math.max(w/2+4,Math.min(W-w/2-4,x));
+      const high=finale?15:Math.min(122,Math.max(62,pad.t+51));
+      const low=H-(finale?15:$('coach').hidden?20:Math.min(108,H*.23));
+      const opts=[y-r-21,y+r+34,y-r-49,y+r+62];
+      const free=Y=>Y>=high&&Y<=low&&!used.some(o=>Math.abs(Y-o.y)<28&&Math.abs(X-o.x)<(w+o.w)/2);
+      let Y=opts.find(free);
+      if(Y===undefined)Y=Math.min(low,Math.max(high,opts[0]));
+      used.push({x:X,y:Y,w});
+      ctx.globalAlpha=fade;ctx.translate(X,Y);ctx.scale(1+.06*strength,1+.06*strength);
+      ctx.fillStyle='#102433';ctx.strokeStyle='#ffcf64';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.roundRect(-w/2,-12,w,24,9);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#ffe09a';ctx.fillText(text,0,.5);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // A goal may be time-based, shared by several nodes, or have no geographic target.
+  function finishSubject(conquest){
+    const g=mission?.goal||{};
+    const fresh=lastTaken&&time-lastTaken.t<.8&&lastTaken.n.owner===1?lastTaken.n:null;
+    const held=(g.tags||[]).map(tagNode).filter(n=>n&&n.owner===1);
+    let n=null,group=null,caption='임무 완수';
+    const name=q=>q?.label||mission?.labels?.[q?.tag]||'목표 거점';
+    if(conquest){n=fresh;caption='완전 점령'}
+    else if(gst.nelson&&mission?.id==='nx11')caption='휴전 성립';
+    else if((['keep','survive'].includes(g.type)&&clock<g.secs)||
+            (g.type==='hold'&&(holdSince===null||clock-holdSince<g.secs))){
+      n=fresh;caption='적군 격퇴';
+    }else if(g.type==='capture'||g.type==='reach'){
+      n=held.includes(fresh)?fresh:held.at(-1);
+      caption=n?name(n)+' 확보':'목표 달성';
+    }else if(['hold','keep','race'].includes(g.type)){
+      n=held.includes(fresh)?fresh:held[0];
+      group=held;
+      caption=held.length>1?('거점 '+held.length+'곳 방어 성공'):n?name(n)+' 방어 성공':'임무 완수';
+    }else if(g.type==='tow'){
+      n=RULES.tow&&tagNode(RULES.tow.tag);caption='예인 완료';
+    }else if(g.type==='loot'){
+      n=recentLoot&&time-recentLoot.t<1?recentLoot:null;caption=(g.noun||'선단')+' 목표 달성';
+    }else if(g.type==='survive')caption='방어 성공';
+    else if(g.type==='sack'){n=fresh;caption='약탈 목표 달성'}
+    else if(g.type==='own'){n=fresh;caption='거점 '+g.n+'곳 확보'}
+    else if(g.type==='share'){n=fresh;caption='병력 비중 목표 달성'}
+    else if(g.type==='wipe'){n=fresh;caption='적군 격퇴'}
+    else{n=fresh;caption=mission?'작전 성공':'승리'}
+    return {n,caption,group};
+  }
+  function closeHighlight(reveal=true){
+    if(!finale)return;
+    const {prefix,result,previous}=finale;
+    finale=null;
+    $('finishScene').hidden=true;stage.classList.remove('finishing');
+    $('ratios').inert=false;
+    if(previous){cam.x=previous.x;cam.y=previous.y;cam.z=previous.z;clampCam()}
+    if(reveal){
+      $(prefix+'Ov').hidden=false;
+      awardPanel(prefix,result,true);
+    }
+  }
+  function stageHighlight(prefix,result,conquest=false){
+    if(quietMotion.matches||!mission||!result.win||H<230){
+      $(prefix+'Ov').hidden=false;awardPanel(prefix,result,true);return;
+    }
+    clearTimeout(holdT);ptrs.clear();drag=null;pinch=null;sel.clear();
+    const {n,caption,group}=finishSubject(conquest);
+    const target=n&&Number.isFinite(n.x)&&Number.isFinite(n.y)?n:null;
+    const previous={x:cam.x,y:cam.y,z:cam.z};
+    const targets=group?.length?group:target?[target]:[];
+    if(targets.length>1){
+      const xs=targets.map(q=>q.x),ys=targets.map(q=>q.y);
+      const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+      const z=Math.min(cam.z,(W-98)/Math.max(1,right-left),(VH()-84)/Math.max(1,bottom-top));
+      lookAt((left+right)/2,(top+bottom)/2,Math.max(z,minZ()));
+    }else if(target){
+      const x=(target.x-cam.x)*cam.z,y=(target.y-cam.y)*cam.z;
+      if(x<48||x>W-48||y<62||y>H-62)lookAt(target.x,target.y,cam.z);
+    }
+    const combo=target&&pincerMarks.some(p=>p.node===target&&time-p.began<.44);
+    finale={n:target,targets,began:time,life:combo?1.68:target?1.24:.88,prefix,result,previous};
+    const ui=$('finishScene');
+    const y=targets.map(q=>(q.y-cam.y)*cam.z);
+    ui.classList.toggle('above',y.length>0&&Math.min(...y)>H-Math.max(...y));
+    $('finishMission').textContent=mission.name;
+    $('finishMessage').textContent=caption;
+    $('ratios').inert=true;
+    stage.classList.add('finishing');ui.hidden=false;
+    if(document.activeElement?.matches('button:focus-visible'))ui.focus({preventScroll:true});
+  }
+  $('finishScene').addEventListener('click',()=>closeHighlight());
+  function paintHighlight(){
+    if(!finale)return;
+    const {targets,began,life}=finale,t=time-began;
+    const alpha=smooth(0,.22,t)*(1-smooth(life-.2,life,t));
+    if(!targets.length||!alpha)return;
+    ctx.save();
+    const spots=targets.map(n=>({x:(n.x-cam.x)*cam.z,y:(n.y-cam.y)*cam.z,r:n.kind?rad(n)*cam.z:24}));
+    ctx.globalAlpha=alpha;
+    if(spots.length===1){
+      const {x,y,r}=spots[0];
+      const g=ctx.createRadialGradient(x,y,r+6,x,y,r+125);
+      g.addColorStop(0,'#03172600');g.addColorStop(1,'#031726a8');
+      ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    }else{
+      // Clip out each spot from the shade, so overlapping highlights stay clear.
+      ctx.save();
+      for(const {x,y,r} of spots){
+        ctx.beginPath();ctx.rect(0,0,W,H);ctx.moveTo(x+r+13,y);ctx.arc(x,y,r+13,0,Math.PI*2);ctx.clip('evenodd');
+      }
+      ctx.fillStyle='#0317268a';ctx.fillRect(0,0,W,H);ctx.restore();
+    }
+    for(const {x,y,r} of spots){
+      ctx.save();
+      const radius=r+12+18*(1-smooth(0,.45,t));
+      ctx.translate(x,y);ctx.lineCap='round';ctx.strokeStyle='#ffe293';ctx.lineWidth=2.4;
+      for(let j=0;j<4;j++){
+        const a=j*Math.PI/2+Math.PI/4;
+        ctx.beginPath();ctx.arc(0,0,radius,a-.32,a+.32);ctx.stroke();
+        ctx.save();ctx.rotate(a);ctx.translate(radius,0);ctx.rotate(Math.PI/4);ctx.fillStyle='#fff1bb';ctx.fillRect(-2.5,-2.5,5,5);ctx.restore();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function capture(n, o, prev, bySea = false) {
+    if(o===1)lastTaken={n,t:time};
     n.owner = o; n.shield = 0; clearRoute(n); n.holdUntil = 0;
     if (o === 1 && ex('mom')) { MOM.lvl = clock - MOM.at <= 10 ? Math.min(3, MOM.lvl + 1) : 0; MOM.at = clock; if (MOM.lvl) popText(n.x, n.y - rad(n) - 26, `기세 ${MOM.lvl}단계 · 다음 함대 +${MOM.lvl * 15}%`, '#ffd27a', true); }
     if (n.burnUntil > clock + 4) { n.burnUntil = clock + 4; popText(n.x, n.y - rad(n) - 8, '불길을 잡아요', '#bfe6ff'); }   // the boarding crew fights the fire
@@ -2341,8 +2643,14 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     // land and sea together: troops and ships striking the same stronghold within 3 s land 1.5x harder
     if (RULES.combined && o === 1) {
       n.mh = (n.mh || []).filter(h => clock - h.t < 3);
-      if (n.mh.some(h => h.m !== amode)) { k *= RULES.combined; popText(n.x, n.y - rad(n) - 14, `육해 협공 ×${RULES.combined}`, '#ffd27a', true); ring(n.x, n.y, rad(n) * 1.5, '#ffd27a', 0.9); gst.pincer = (gst.pincer || 0) + 1; }
-      n.mh.push({ t: clock, m: amode });
+      const first=n.mh.find(h=>h.m!==amode);
+      const hit={t:clock,m:amode,heading:hitHeading(f)};
+      if(first){
+        k*=RULES.combined;
+        gst.pincer=(gst.pincer||0)+1;
+        markPincer(n,first,hit,RULES.combined,true);
+      }
+      n.mh.push(hit);
     }
     // pincer: hit a stronghold from two directions (60°+ apart) within 3 s and the second blow lands 1.3x harder
     if ((RULES.pincer || ex('pin')) && o === 1 && f.pts.length > 1) {
@@ -2350,8 +2658,14 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       while (from > 0 && f.modes[from] && f.via[from] === BEND) from--;
       const A = f.pts[from], B = f.pts[f.pts.length - 1], ang = Math.atan2(B.y - A.y, B.x - A.x);
       n.hits = (n.hits || []).filter(h => clock - h.t < 3);
-      if (n.hits.some(h => Math.abs(((ang - h.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) >= Math.PI / 3)) { k *= 1.3; popText(n.x, n.y - rad(n) - 14, '협공 ×1.3', '#ffd27a', true); ring(n.x, n.y, rad(n) * 1.5, '#ffd27a', 0.9); gst.pincer = (gst.pincer || 0) + 1; }
-      n.hits.push({ t: clock, a: ang });
+      const first=n.hits.find(h=>Math.abs(((ang-h.a+Math.PI*3)%(Math.PI*2))-Math.PI)>=Math.PI/3);
+      const hit={t:clock,a:ang,m:amode,heading:hitHeading(f)};
+      if(first){
+        k*=1.3;
+        gst.pincer=(gst.pincer||0)+1;
+        markPincer(n,first,hit,1.3,false);
+      }
+      n.hits.push(hit);
     }
     const before = n.count;
     if (n.owner === 1 && o !== 1) gst.defKill = (gst.defKill || 0) + Math.min(f.amt, Math.max(0, before) / k);   // enemies cut down at your walls
@@ -2526,11 +2840,16 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
   // ---------- loop ----------
   function update(dt) {
     time += dt;
+    if(pincerMarks.length)pincerMarks=pincerMarks.filter(m=>time-m.began<1.34);
+    if(finale&&(time-finale.began>=finale.life||quietMotion.matches))closeHighlight();
     for (const q of pops) q.t += dt; pops = pops.filter(q => q.t < 1.3);
     for (const e of fx) e.t += dt;
     fx = fx.filter(e => e.t < e.life);
     for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.94; s.vy *= 0.94; s.life -= dt; }
     sparks = sparks.filter(s => s.life > 0);
+    if(arrivals.length)arrivals=arrivals.filter(h=>clock-h.t<1.55);
+    if(remnants.length)remnants=remnants.filter(r=>time-r.t<.84);
+    for(const [f,q] of resumeSail)if(time-q.t>.38)resumeSail.delete(f);
     if (contacts.length) contacts = contacts.filter(h => time-h.start < .72);
     if (seaHits.length) seaHits = seaHits.filter(h => time - h.t < .76);
     if (capFx.length) capFx = cfxStep(capFx, dt);
@@ -2621,9 +2940,10 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
         f.burned.push(h); const l = h.amt * 0.5; h.amt -= l; gst.sunk += l; h.burnUntil = clock + 4; burst(p2.x, p2.y, '#ff7a2c', 16); popText(p2.x, p2.y - 14, `그리스의 불 −${Math.round(l)}`, '#ffb08a', true); shake = Math.max(shake, 0.3); }
       for (const c of convoys) { if (c.done || c.land || !c.foe || f.burned.includes(c) || Math.hypot(c.x - q.x, c.y - q.y) > 30) continue;
         f.burned.push(c); const l = c.amt * 0.6; c.amt -= l; gst.sunk += l; burst(c.x, c.y, '#ff7a2c', 18); popText(c.x, c.y - 14, `보급선 불탐 −${Math.round(l)}`, '#ffb08a', true);
-        if (c.amt < 3) { c.done = true; gst.loot = (gst.loot || 0) + 1; toast(`${c.name}${iga(c.name)} 불타 가라앉았어요`); } }
+        if (c.amt < 3) { c.done = true; gst.loot = (gst.loot || 0) + 1; recentLoot={x:c.x,y:c.y,t:time}; toast(`${c.name}${iga(c.name)} 불타 가라앉았어요`); } }
     }
     // clashes: only units on the same terrain meet
+    meeting.clear();
     const hitR = 16, pos = fleets.map(fpos);
     for (let i = 0; i < fleets.length; i++) {
       const a = fleets[i]; if (a.amt <= 0 || a.done || a.wait > 0 || P[a.owner].shroud > clock) continue;
@@ -2631,7 +2951,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       for (let j = i + 1; j < fleets.length; j++) {
         const b = fleets[j];
         if (pal(a.owner, b.owner) || b.amt <= 0 || b.done || b.wait > 0 || P[b.owner].shroud > clock || fmode(b) !== ma) continue;
-        if (Math.abs(pos[i].x - pos[j].x) > hitR || Math.abs(pos[i].y - pos[j].y) > hitR) continue;
+        if (Math.abs(pos[i].x - pos[j].x) > hitR || Math.abs(pos[i].y - pos[j].y) > hitR) {if(ma)previewMeeting(a,b,pos[i],pos[j],hitR); continue;}
         const xk = (f, q) => (ma && RULES.corvus && f.owner === 1 ? (RULES.corvus.k || 1) : 1) * (ma ? crowdK(f, q) : 1) * thK(f.owner);   // corvus boarding bridge; a crowded strait
         const ka = M(a.owner, 'battle') * (ma ? M(a.owner, 'seaBattle') : 1) * (a.turtle ? 1.5 : 1) * xk(a, pos[i]), kb = M(b.owner, 'battle') * (ma ? M(b.owner, 'seaBattle') : 1) * (b.turtle ? 1.5 : 1) * xk(b, pos[j]), sa = a.amt * ka, sb = b.amt * kb, a0 = a.amt, b0 = b.amt;
         if (RULES.crowd && ma && (crowdK(a, pos[i]) < 1 || crowdK(b, pos[j]) < 1) && clock - (gst.crowdPop || -9) > 1.5) { gst.crowdPop = clock; popText(pos[i].x, pos[i].y - 16, '좁아서 엉켜요', '#bfe6ff'); }
@@ -2648,7 +2968,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
         }
         if (RULES.crowd && ma && (a.owner === 1 || b.owner === 1) && inCrowd(pos[i].x, pos[i].y)) gst.strait = (gst.strait || 0) + (a.owner === 1 ? b0 - b.amt : a0 - a.amt);
         burst((pos[i].x + pos[j].x) / 2, (pos[i].y + pos[j].y) / 2, ma ? '#dde8ef' : '#e8d3a8', 10);
-        clashVisual(a,b,pos[i],pos[j],ma);
+        if(!ma||!finishMeeting(a,b,pos[i],pos[j],a0,b0))clashVisual(a,b,pos[i],pos[j],ma);
         if (a.turtle || b.turtle) impactFx((pos[i].x + pos[j].x) / 2, (pos[i].y + pos[j].y) / 2, a.turtle ? b0 - b.amt : a0 - a.amt);
         if (a.owner === 1 || b.owner === 1) feel('clash');
         if (a.amt <= 0) break;
@@ -2816,81 +3136,132 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
     for (let i = 0; i < 4; i++) { const ph = time * 9 + seed + i * 1.7, h = s * (0.8 + 0.4 * Math.sin(ph)), ox = (i - 1.5) * s * 0.45;
       g.fillStyle = i % 2 ? 'rgba(255,200,90,0.9)' : 'rgba(255,110,40,0.9)'; g.beginPath(); g.moveTo(x + ox - s * 0.3, y); g.quadraticCurveTo(x + ox, y - h * 1.6, x + ox + s * 0.3, y); g.closePath(); g.fill(); }
   }
-  // Project the hull along the route but keep masts upright when turning.
-  function flagship(g,x,y,ang,L,kind,team,skin,t) {
-    const oars = kind==='longship'||kind==='galley';
-    const tower = kind==='line'||kind==='galleon'||kind==='panokseon';
-    const fore = kind==='dhow'||kind==='sloop';
-    const ca=Math.cos(ang), sa=Math.sin(ang), w=oars?.24:tower?.4:.33;
-    const sail=skin && SAILS[skin] || team;
-    const deck=skin && SKIN_ARMY[skin] || '#d89856';
-    g.save(); g.translate(x,y+Math.sin(t*3)*.5); g.scale(L,L);
-    const P=(a,b,h=0)=>[a*ca-b*sa,.69*(a*sa+b*ca)-h];
-    function polygon(c,...pts){
-      g.beginPath();for(const p of pts)g.lineTo(...p);g.closePath();g.fillStyle=c;g.fill();g.stroke();
-    }
-    function stroke(a,b,c,width=.07){
-      g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=c;g.lineWidth=width;g.stroke();
-    }
-    g.lineJoin='round';g.lineCap='round';
-    g.fillStyle='#02162077';g.beginPath();g.ellipse(0,.1,1,.36,Math.atan2(.69*sa,ca),0,6.284);g.fill();
-    if(oars)for(const d of [-1,1])for(let i=-3;i<=3;i++)
-      stroke(P(i*.19,d*w),P(i*.19-.14+.13*Math.sin(t*5),d*.55),'#ecc891',.06);
-    const plan=[[-.92,-w*.8],[-.38,-w],[.62,-w*.8],[1.12,0],[.62,w*.8],[-.38,w],[-.92,w*.8]];
-    const top=plan.map(([a,b])=>P(a,b,(tower?.29:.19)+Math.abs(a)**3*(oars?.22:.08)));
-    g.lineWidth=.065;g.strokeStyle='#101a22';
-    for(let i=0;i<7;i++){
-      const j=(i+1)%7;
-      polygon('#743d24',P(...plan[i]),P(...plan[j]),top[j],top[i]);
-    }
-    polygon(deck,...top);
-    if(tower)stroke(P(-.85,-w,.42),P(-.85,w,.42),team,.19);
-    if(kind==='longship')stroke(P(1,0,.2),P(1.17,0,.69),team,.13);
-    const poles=oars||L<6?[0]:kind==='line'?[-.54,0,.56]:[-.38,.33];
-    poles.sort((a,b)=>sa*(a-b));
-    for(const [j,a] of poles.entries()){
-      const [cx,cy]=P(a,0,.19), h=(oars?.95:1.23)-.39*Math.abs(a);
-      const half=(L<6?.53:oars?.56:kind==='line'?.25:.34)*(.76+.24*Math.abs(sa));
-      const side=ca<0?-1:1, bend=side*(.1+.03*Math.sin(t*3+j));
-      const cloth=sail==='rainbow'?RAINBOW[2*j]:sail;
-      stroke([cx,cy],[cx,cy-h],'#332313');
-      g.strokeStyle='#1a252c';g.lineWidth=.055;
-      const y0=cy-h+.11,y1=cy-.17;
-      if(fore)polygon(cloth,[cx,y0],[cx+side*.55,y1],[cx-side*.13,y1]);
-      else{
-        polygon(cloth,[cx-half,y0],[cx+half,y0],[cx+half+bend,(y0+y1)/2],[cx+half,y1],[cx-half,y1],[cx-half+bend,(y0+y1)/2]);
-        stroke([cx-half,y0],[cx+half,y0],'#ffeac5',.055);
-        if(kind==='longship')for(const k of [-.26,.22])stroke([cx+k,y0],[cx+k,y1],'#fff3cf',.14);
-        if(kind==='panokseon'||kind==='cog')stroke([cx-half+bend,(y0+y1)/2],[cx+half+bend,(y0+y1)/2],'#61391999',.055);
-      }
-    }
-    g.restore();
+const keelPaths=new Map();
+const keels={
+ longship:'M-17 0Q-7 -8 6 -4L17 0 6 4Q-7 8 -17 0Z',
+ galley:'M-16 0L-12 -4H7L18 0 7 4H-12Z',
+ panokseon:'M-14 -7H9L14 -4V4L9 7H-14Z',
+ cog:'M-12 -7Q4 -11 13 0Q4 11 -12 7Z',
+ dhow:'M-14 -3Q-2 -8 16 0Q-6 11 -14 -3Z',
+ sloop:'M-12 -5L1 -4 17 0 1 4 -12 5Z',
+ galleon:'M-14 -7L-5 -7Q9 -6 15 0Q9 6 -5 7H-14Z',
+ line:'M-16 -5L-9 -7H7L16 0 7 7H-9L-16 5Z',
+ merchant:'M-12 0C-12 -11 6 -11 13 0C6 11 -12 11 -12 0Z'
+};
+function vessel(g,x,y,a,L,type,c,rid,skin,t){
+ const ink='#081c27',brass='#ffcf75',tiny=L<8;
+ const dye=skin&&SKIN_ARMY[skin]||c;
+ const cloth=skin&&SAILS[skin]||({ '#ffb547':'#ffedc8','#ef5d7a':'#ffd1d6','#9d8bff':'#e0d6ff','#2ec4b6':'#baffeb','#a6e05c':'#e6ffbd','#4fa3ff':'#cbe7ff','#f27ce6':'#ffcff9'})[c]||'#fff2db';
+ const tint=({iron:'#a5bccb',ghost:'#87e3d5',coral:'#ffb497',fog:'#dae2ef',merchant:'#ffe099',abyss:'#93cbd5',dragon:'#ffd17e',star:'#e2deff',thunder:'#fff38b'})[rid];
+ const sail=!skin&&tint?tint:cloth==='rainbow'?RAINBOW[1]:rid==='corsair'&&!skin?'#243444':cloth;
+ const edge=rid==='corsair'||skin==='pirate'?'#fff2d6':c;
+ const lean=1.85, sp=Math.sin(a),cp=Math.cos(a);
+ g.save();g.translate(x,y);g.rotate(a);g.scale(L/14,L/14);g.lineJoin='round';g.lineCap='round';
+ function mark(d,fill,stroke=ink,w=1.25){
+  let path=keelPaths.get(d);if(!path){path=new Path2D(d);keelPaths.set(d,path)}
+  if(fill){g.fillStyle=fill;g.fill(path)}
+  if(stroke){g.lineWidth=w;g.strokeStyle=stroke;g.stroke(path)}
+ }
+ const line=(d,col,w=1.3)=>mark(d,null,col,w);
+ const lift=h=>g.translate(-sp*h,-cp*h);
+ const wood=rid==='iron'?'#708594':rid==='ghost'?'#479992':rid==='abyss'?'#294d68':rid==='dragon'?'#ad3736':type==='panokseon'?'#c5673a':'#ad6a3e';
+ if(rid==='ghost')g.globalAlpha*=.76;
+ if((type==='longship'||type==='galley')&&!tiny){
+  g.save();g.translate(Math.sin(t*5)*.65,0);
+  const oars=type==='galley'?'M-10 -8L-8 0 -10 8M-6 -8L-4 0 -6 8M-2 -8L0 0 -2 8M2 -8L4 0 2 8M6 -8L8 0 6 8':'M-9 -6L-7 0 -9 6M-4 -7L-2 0 -4 7M1 -7L3 0 1 7M6 -6L8 0 6 6';
+  line(oars,ink,2.25);line(oars,'#f4bb78',1.22);g.restore();
+ }
+ const d=keels[type];
+ mark(d,'#593323',ink,1.65);lift(lean);mark(d,wood);
+ line('M-9 0H9',dye,3.2);
+ const hasBreeze=RULES.wind!=null&&!calmOn()&&!tiny;
+ const trimAngle=hasBreeze ? .32*Math.sin(RULES.wind-a)+.19*Math.cos(RULES.wind-a)+.06*Math.sin(t*4) : 0;
+ function square(at,scale,style){
+  g.save();g.translate(at,0);g.rotate(trimAngle);g.scale(scale,scale);lift(1.25);
+  mark('M-3 -9Q3 -7 4 0Q3 7 -3 9Q-1 0 -3 -9Z',sail);
+  line('M-2.6 -8Q-.7 0 -2.6 8',edge,1.7);
+  if(rid==='whale'&&!tiny)line('M-1 3Q1 0 3 3','#267589',1.6);
+  if(style==='stripe')line('M-2 -5L2 -5M-1 0H3M-2 5L2 5',dye,2.4);
+  if(style==='rib')line('M-2 -4H2M-1 0H3M-2 4H2','#8d5031',1);
+  g.restore()
+ }
+ if(hasBreeze){
+   g.save();g.rotate(RULES.wind-a);
+   const px=-10*Math.cos(RULES.wind-a),py=10*Math.sin(RULES.wind-a);
+   g.translate(px,py);g.translate(0,Math.sin(t*5)*.6);
+   mark('M0 -2.8L12 0 0 2.8Z','#fff5cc',ink,.8);g.restore();
+ }
+ switch(type){
+  case 'panokseon':
+   line('M-13 -6H9M-13 6H9',dye,1.65);
+   mark('M-4 -4H4V4H-4Z','#166462');line('M-4 0H4','#81c7a9');
+   square(-7,.85,'rib');square(7,.85,'rib');break;
+  case 'longship':
+   mark('M10 -1L16 -6 20 -5 19 -2 16 -3 15 1Z',brass);
+   square(0,1.13,'stripe');break;
+  case 'galley':
+   line('M9 0H20',brass,1.7);g.save();g.rotate(trimAngle);
+   mark('M-10 -8L9 0 -2 6Q0 0 -10 -8',sail);line('M-10 -8L9 0',edge,1.8);g.restore();break;
+  case 'dhow':
+   mark('M-11 5L-6 -12Q-1 -1 14 1Z',sail);line('M-10 4L-6 -11',dye,2.4);break;
+  case 'sloop':
+   mark('M-9 6L-4 -8 3 1Z',sail);mark('M3 5L4 -5 14 0Z',dye);break;
+  case 'cog':
+   mark('M-13 -6H-7V6H-13Z','#673c2b');line('M-11 -5V5',dye,2);
+   square(2,1.32);break;
+  case 'galleon':
+   mark('M-15 -7H-8V7H-15Z','#724032');line('M-13 -5V5M-10 -5V5',brass,1.4);
+   square(-3,1.15);square(6,.81);line('M12 0H18',brass);break;
+  case 'line':
+   line('M-12 -6H8M-12 6H8',brass,2.5);
+   for(const i of [-1,1]){g.save();g.scale(1,i);line('M-12 6H-11M-5 6H-4M3 6H4',ink,1.95);g.restore()}
+   square(-8,.74);square(0,1.05);square(8,.7);break;
+  case 'merchant':
+   mark('M-9 -5H1V5H-9Z','#efa340');line('M-9 0H1M-4 -5V5','#7b492b',1.5);
+   square(5,.88);break;
+ }
+ if(!tiny){
+  g.save();g.translate(rid==='dragon'?1:-3,0);
+  switch(rid){
+   case 'whale':mark('M-9 0Q-13 -7 -19 -6L-16 0 -19 6Q-13 7 -9 0',c);break;
+   case 'iron':mark('M-15 -5H-9V5H-15Z','#aec9d1');line('M-12 -2V2',ink,2.5);break;
+   case 'thunder':mark('M-10 -4L-20 1H-15L-19 5 -8 -1H-13Z','#fff080');break;
+   case 'abyss':line('M-10 0Q-20 9 -20 0Q-20 -3 -18 -2','#74e3d9',2.5);break;
+   case 'coral':line('M-10 0H-16L-18 -4M-16 0L-18 4M-16 0H-20','#ff9573',2.4);break;
+   case 'merchant':mark('M-15 -4H-9V4H-15Z','#e4a146');line('M-15 0H-9M-12 -4V4','#714329',1.2);break;
+   case 'dragon':mark('M10 -2L16 -6 15 -3 20 -1 19 2 11 2Z','#ffcc5e');break;
+   case 'star':mark('M-13 -6L-11 -1 -6 0 -11 2 -13 6 -15 2 -20 0 -15 -1Z','#fff4c4');break;
+   case 'lantern':mark('M-16 0L-12 -5 -8 0 -12 5Z','#fff6b0');break;
+   case 'ghost':case 'fog':line('M-10 -2Q-14 -4 -19 -1M-11 2Q-16 1 -17 4',rid==='fog'?'#d3e3eb':'#7debd3',1.8);break;
+   case 'corsair':mark('M-10 -4L-19 -6 -16 -1 -19 2 -10 2Z',ink,c,1);break;
   }
-  function movingFleet(g,p,ang,amt,rid,c,skin,t,f){
-    const tier=fleetTier(amt);
-    if((!tier && skin) || skin==='paper' || skin==='dragon')
-      return drawFleetShips(g,p.x,p.y,ang,amt,rid,c,skin,t,f.seed);
-    const era=SV.eraOf(f.owner), ca=Math.cos(ang),sa=Math.sin(ang);
-    if(!tier){
-      for(let i=0;i<Math.max(1,Math.min(3,Math.ceil(amt/4)));i++){
-        const a=i?-9:1,b=i===0?0:i===1?-5:5;
-        flagship(g,p.x+a*ca-b*sa,p.y+a*sa+b*ca,ang,5,era.mid,c,null,t+i);
-      }
-      return 10;
-    }
-    const size=[0,10,13,16][tier], kind=tier===1?era.mid:era.big;
-    for(const d of [-1,1]){
-      const x=p.x-ca*size-sa*d*size*.77,y=p.y-sa*size+ca*d*size*.77;
-      if(tier===1 && skin){g.save();g.translate(x,y);g.rotate(ang);boatSkin(g,skin,c);g.restore()}
-      else flagship(g,x,y,ang,size*.56,era.mid,c,skin,t+d);
-    }
-    if(tier===3){
-      flagship(g,p.x-ca*26,p.y-sa*26,ang,5,era.mid,c,skin,t);
-    }
-    flagship(g,p.x+ca*4,p.y+sa*4,ang,size,kind,c,skin,t);
-    return size+4;
-  }
-
+  g.restore();
+ }
+ g.restore();
+}
+function movingFleet(g,p,a,amt,rid,c,skin,t,f){
+ const k=fleetTier(amt);
+ if(!k||skin==='paper'||skin==='dragon')return drawFleetShips(g,p.x,p.y,a,amt,rid,c,skin,t,f.seed);
+ const u=Math.cos(a),v=Math.sin(a),E=SV.eraOf(f.owner),type=f.artType||(k===1?E.mid:E.big);
+ const L=[0,9,12,14][k],gap=L+2;
+ let low=0;
+ function at(d,b,r,model){
+  const x=p.x+d*u-b*v,y=p.y+d*v+b*u;low=Math.max(low,y-p.y+r*1.18);
+  if(model)vessel(g,x,y,a,r,model,c,rid,skin,t);
+  else{g.save();g.translate(x,y);g.rotate(a);if(skin)boatSkin(g,skin,c);else boat(rid,c,g);g.restore()}
+ }
+ if(k===3)at(-24,0,5,null);
+ for(const d of [-1,1])at(-gap,d*L*.89,k===1?5:k===2?6:7,k===1?null:f.artType||E.mid);
+ at(4,0,L,type);return Math.max(10,low/.75);
+}
+function navalHeading(f){
+ const A=fang(f),i=f.seg;
+ if(f.chasing||!f.modes[i]||f.pts.length<3)return A;
+ const j=f.p<.5?i-1:i+1;
+ if(!f.modes[j]||f.via[Math.max(i,j)]!==BEND)return A;
+ const p=f.pts[j],q=f.pts[j+1],B=Math.atan2(q.y-p.y,q.x-p.x);
+ return A+Math.atan2(Math.sin(B-A),Math.cos(B-A))*Math.abs(f.p-.5);
+}
   // These short cues never create projectiles or delay combat resolution.
   let contacts=[];
   function contact(q,kind,angle=0){
@@ -2905,7 +3276,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
       const land=h.kind==='land', smoke=h.kind==='broadside';
       for(const d of [-1,1]){
         if(smoke && u<.18){ctx.fillStyle='#ffe3a5';ctx.beginPath();ctx.arc(d*10,0,5*(1-u),0,6.284);ctx.fill()}
-        if(land||smoke)for(let j=0;j<5;j++){
+        if(land||smoke)for(let j=0;j<(contacts.length>3?2:5);j++){
           ctx.globalAlpha=.5*(1-u);ctx.fillStyle=land?'#d5af78':j%2?'#fff5dc':'#b8bcbd';
           ctx.beginPath();ctx.arc(d*(10+u*9)+Math.cos(j*4)*4,Math.sin(j*4)*5-u*10,3+5*u,0,6.284);ctx.fill();
         }
@@ -2913,6 +3284,103 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
           ctx.globalAlpha=.86*(1-u);
           ctx.fillStyle=h.kind==='prize'&&j%2?'#ffd379':'#dcfcff';
           ctx.fillRect(Math.sin(j*5)*(4+u*25),d*(4+u*(24+j)-u*u*12),2,3);
+        }
+      }
+      ctx.restore();
+    }
+  }
+  // Rendering only. Probe the existing route on copies. Only the collision loop settles casualties.
+  const meeting=new Map(), resumeSail=new Map();
+  let remnants=[];
+  function visibleShip(f,p){
+    return f.owner===1||!(race(f.owner).id==='fog'||P[f.owner].shroud>clock||(!RULES.dust&&(RULES.night?!(f.seenUntil>clock):fogHid(p.x,p.y,f.owner))));
+  }
+  function regularShip(f,p){
+    return !f.turtle&&!f.ram&&!f.fire&&!f.chasing&&!f.chase&&!f.scout&&!f.anchorShip&&visibleShip(f,p);
+  }
+  const boardingEra=(a,b)=>!!RULES.corvus||['ea2','ea3','ea4','ar15'].includes(mission?.id)||
+    [a,b].some(f=>['early','viking'].includes(SV.eraOf(f.owner).men));
+  function previewMeeting(a,b,p,q,r){
+    if(cam.z<.6||Math.abs(p.x-q.x)>150||Math.abs(p.y-q.y)>150||!regularShip(a,p)||!regularShip(b,q))return;
+    const A={...a},B={...b},dt=.05;
+    const va=seaK(a)*(a.fast||1),vb=seaK(b)*(b.fast||1);
+    let dx=q.x-p.x,dy=q.y-p.y;
+    for(let i=0;i<11;i++){
+      advance(A,dt*va);advance(B,dt*vb);
+      if(A.wait||B.wait||!fmode(A)||!fmode(B))return;
+      const m=fpos(A),n=fpos(B),x=n.x-m.x,y=n.y-m.y;
+      let lo=0,hi=1;
+      for(const [d,v] of [[dx,x-dx],[dy,y-dy]]){
+        if(Math.abs(v)<1e-6){if(Math.abs(d)>r)hi=-1;continue}
+        const j=(-r-d)/v,k=(r-d)/v;
+        lo=Math.max(lo,Math.min(j,k));hi=Math.min(hi,Math.max(j,k));
+      }
+      if(lo<=hi&&!A.done&&!B.done){
+        const eta=(i+lo)*dt;
+        if(meeting.get(a)?.eta<=eta||meeting.get(b)?.eta<=eta)return;
+        for(const f of [a,b]){const prev=meeting.get(f);if(prev)meeting.delete(prev.other)}
+        const link={eta,early:boardingEra(a,b)};
+        meeting.set(a,{...link,other:b});meeting.set(b,{...link,other:a});return;
+      }
+      if(A.done||B.done||x*x+y*y>dx*dx+dy*dy+.01)return;
+      dx=x;dy=y;
+    }
+  }
+  function duelPose(f,p,q,eta,early){
+    const t=Math.max(0,Math.min(1,1-eta/.55)),u=t*t*(3-2*t);
+    const bearing=Math.atan2(q.y-p.y,q.x-p.x),d=Math.hypot(p.x-q.x,p.y-q.y);
+    const spread=Math.max(0,(early?43:68)-d)*.5*u;
+    const a=navalHeading(f),turn=Math.min(1,t*2.3);
+    const heading=a+(early?0:1.21)*turn*turn*(3-2*turn);
+    return {x:p.x-Math.cos(bearing)*spread,y:p.y-Math.sin(bearing)*spread,heading,bearing,range:d+2*spread-6,u:early?0:t,early};
+  }
+  function battleView(f){
+    const m=meeting.get(f),p=fpos(f);
+    if(m&&m.other.amt>0&&visibleShip(f,p)&&visibleShip(m.other,fpos(m.other)))return duelPose(f,p,fpos(m.other),m.eta,m.early);
+    const s=resumeSail.get(f);
+    if(!s||!visibleShip(f,p))return null;
+    const u=Math.min(1,(time-s.t)/.38),w=(1-u)*(1-u);
+    return {x:p.x+s.dx*w,y:p.y+s.dy*w,heading:navalHeading(f)+s.turn*w,u:0};
+  }
+  function finishMeeting(a,b,p,q,aa,bb){
+    if(cam.z<.6||!regularShip(a,p)||!regularShip(b,q))return false;
+    const early=boardingEra(a,b),winner=a.amt>0?a:b.amt>0?b:null;
+    const prize=RULES.corvus&&winner?.owner===1;
+    for(const [f,x,y,count] of [[a,p,q,aa],[b,q,p,bb]]){
+      const s=duelPose(f,x,y,0,early);
+      if(f===winner){
+        resumeSail.set(f,{t:time,dx:s.x-x.x,dy:s.y-x.y,turn:s.heading-navalHeading(f)});
+      }else{
+        remnants.push({...s,t:time,owner:f.owner,amt:count,seed:f.seed,rid:race(f.owner).id,skin:f.owner===1&&meta.equip.fleet!=='default'?meta.equip.fleet:null,join:prize?winner:null});
+        if(remnants.length>28)remnants.shift();
+        contact(s,prize?'prize':early?'spray':'broadside',s.heading);
+      }
+    }
+    return true;
+  }
+  function paintRemnants(){
+    if(cam.z<.6)return;
+    for(const s of remnants){
+      const join=s.join,u=(time-s.t)/(join ? .83 : .68);
+      if(u>=1)continue;
+      ctx.save();
+      if(join){
+        const q=battleView(join)||fpos(join),v=Math.min(1,Math.max(0,(u-.18)/.82)),w=v*v*(3-2*v);
+        const a=navalHeading(join),x=s.x+(q.x-18*Math.cos(a)-20*Math.sin(a)-s.x)*w,y=s.y+(q.y-18*Math.sin(a)+20*Math.cos(a)-s.y)*w;
+        const h=s.heading+Math.atan2(Math.sin(a-s.heading),Math.cos(a-s.heading))*w;
+        ctx.globalAlpha=Math.min(1,(1-u)*4);
+        if(u<.2)movingFleet(ctx,s,s.heading,s.amt,s.rid,TEAM[s.owner].c,s.skin,time,s);
+        else vessel(ctx,x,y,h,11,SV.eraOf(s.owner).mid,TEAM[1].c,race(1).id,null,time);
+      }else{
+        ctx.translate(s.x,s.y);
+        ctx.save();ctx.beginPath();ctx.rect(-45,-50,90,68-u*40);ctx.clip();
+        ctx.globalAlpha=1-u*u;ctx.translate(0,u*13);
+        movingFleet(ctx,{x:0,y:0},s.heading+.62*u,s.amt,s.rid,TEAM[s.owner].c,s.skin,time,s);
+        ctx.restore();ctx.globalAlpha=1-u;ctx.strokeStyle='#b3f4ff';ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.ellipse(0,4,8+u*21,3+u*10,0,0,6.29);ctx.stroke();
+        for(let i=0;i<8;i++){
+          ctx.save();ctx.rotate(i*2.4);ctx.translate(6+u*(13+9*Math.sin(i*7)),0);ctx.rotate(i+u*3);
+          ctx.fillStyle=i%2?'#c58042':'#ffe1aa';ctx.fillRect(-2,-1,5,2);ctx.restore();
         }
       }
       ctx.restore();
@@ -3381,6 +3849,112 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     if (L > 0 && B > 0) strip(0, WH - B, L, B, -L, WH, L, B, true, true);
     if (R > 0 && B > 0) strip(WW - R, WH - B, R, B, WW, WH, R, B, true, true);
   }
+  // Render cues use the mission clock and never consume simulation randomness.
+  let lastTide=-100,lastGust=-100,landing=null,arrivals=[];
+  const compassMark=a=>'→↘↓↙←↖↑↗'[Math.round(a*4/Math.PI+8)%8];
+  function reliefRoute(n){
+    let best=-1,angle=-Math.PI/2;
+    for(let j=0;j<24;j++){
+      const a=-Math.PI/2+j*Math.PI/12;
+      let space=0;
+      for(let d=rad(n)+10;d<=162;d+=6){
+        const x=n.x+Math.cos(a)*d,y=n.y+Math.sin(a)*d;
+        if(x<18||x>WW-18||y<20||y>WH-20||landAt(x,y)||nodes.some(o=>o!==n&&Math.hypot(x-o.x,y-o.y)<rad(o)+15))break;
+        space=d;
+      }
+      if(space>best){best=space;angle=a}
+    }
+    return {n,angle,best};
+  }
+  function drawRelief(S){
+    const e=script?.find(s=>!s.done&&s.do==='relief'&&s.at-clock<=5);
+    if(e&&landing?.n!==tagNode(e.tag)){const n=tagNode(e.tag);if(n)landing={...reliefRoute(n),at:e.at,add:e.add}}
+    if(!landing)return;
+    const {n,angle,best,at}=landing,dt=clock-at;
+    if(dt>2.6||drawHid(n))return;
+    const c=TEAM[1].c,x=Math.cos(angle),y=Math.sin(angle),r=rad(n);
+    ctx.save();ctx.translate(n.x,n.y);ctx.rotate(angle);
+    ctx.globalAlpha=Math.max(0,Math.min(1,(dt+5)*2,(2.55-dt)*2));
+    ctx.lineWidth=S*2;ctx.strokeStyle=dt<0?'#ffd673':'#93ffdf';
+    if(dt<0)ctx.setLineDash([6*S,5*S]);
+    ctx.beginPath();ctx.arc(0,0,r+7+2*Math.sin(time*5),0,6.29);ctx.stroke();ctx.setLineDash([]);
+    ctx.restore();
+    if(best<r+25)return;
+    const u=Math.max(0,Math.min(1,(dt+4.8)/4.35)),d=best-(best-r-26)*u;
+    ctx.save();ctx.globalAlpha=Math.min(1,Math.max(0,(dt+5)*2),Math.max(0,1.5-dt));
+    for(const side of [-1,1,0]){
+      const offset=side*14,dist=d+Math.abs(side)*17;
+      const X=n.x+x*dist-y*offset,Y=n.y+y*dist+x*offset;
+      if(landAt(X,Y))continue;
+      ctx.save();ctx.translate(X,Y);ctx.rotate(angle);ctx.strokeStyle='#ddffff99';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(22,-6);ctx.lineTo(5,0);ctx.lineTo(22,6);ctx.stroke();ctx.restore();
+      vessel(ctx,X,Y,angle+Math.PI,side?7:12,'galleon',c,'lantern',null,time);
+    }
+    ctx.restore();
+    if(dt>-.6&&dt<2.4)for(let i=0;i<5;i++){
+      const t=(dt+.6-i*.18)/1.65;if(t<0||t>1)continue;
+      const dist=r+18-26*t,offset=(i-2)*5;
+      ctx.save();ctx.translate(n.x+x*dist-y*offset,n.y+y*dist+x*offset);
+      ctx.globalAlpha=Math.sin(t*Math.PI);ctx.lineWidth=1.4;ctx.strokeStyle='#2b1e13';ctx.fillStyle=c;
+      ctx.fillRect(-3,-2,6,7);ctx.strokeRect(-3,-2,6,7);ctx.fillStyle='#fff0c8';ctx.beginPath();ctx.arc(0,-3,3,0,6.29);ctx.fill();ctx.stroke();ctx.restore();
+    }
+  }
+  function drawStreams(S){
+    const C=RULES.current;
+    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+    if(C){
+      const a=C.dir,ca=Math.cos(a),sa=Math.sin(a),heat=Math.max(0,1-(clock-lastTide)/3);
+      for(const [x,y,r] of C.zone){
+        for(let k=-2;k<=2;k++){
+          const cross=r*k*.32;
+          const z=((clock*(.57+Math.abs(k)*.09)+k*.31+10)%1-.5)*r*1.32;
+          const X=x+z*ca-cross*sa,Y=y+z*sa+cross*ca;
+          if(landAt(X,Y))continue;
+          ctx.save();ctx.translate(X,Y);ctx.rotate(a);
+          ctx.globalAlpha=(.45+heat*.54)*(1-Math.abs(z)/r);
+          ctx.strokeStyle='#a4fffa';ctx.lineWidth=(1.5+heat)*S;
+          ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(3,0);ctx.stroke();
+          if(k%2===0){ctx.strokeStyle='#edffff';ctx.beginPath();ctx.moveTo(-3,-4);ctx.lineTo(3,0);ctx.lineTo(-3,4);ctx.stroke()}
+          ctx.restore();
+        }
+      }
+    }
+    if(RULES.wind!=null&&!calmOn()){
+      const heat=Math.max(0,1-(clock-lastGust)/3.6),a=RULES.wind;
+      for(let k=0;k<42;k++){
+        const X=((k*97.3+clock*67*Math.cos(a))%WW+WW)%WW,Y=((k*151.7+clock*67*Math.sin(a))%WH+WH)%WH;
+        if(landAt(X,Y))continue;
+        ctx.save();ctx.translate(X,Y);ctx.rotate(a);ctx.strokeStyle='#fffbdb';ctx.lineWidth=1.5*S;
+        ctx.globalAlpha=(.22+heat*.52)*(.74+.26*Math.sin(time*3+k));
+        ctx.beginPath();ctx.moveTo(-28,-2);ctx.quadraticCurveTo(-9,3,4,0);
+        if(k%3===0||heat>.2){ctx.moveTo(-12,5);ctx.lineTo(1,4);ctx.quadraticCurveTo(11,1,6,-4)}
+        ctx.stroke();ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  function sceneNotice(){
+    if(!mission||state==='menu')return;
+    const C=RULES.current,w=RULES.windNext;
+    let msg='',clr='#84f6e5';
+    if(landing&&clock-landing.at<=2.5){
+      const t=landing.at-clock;
+      msg=t>0?'구원군 상륙까지 '+Math.ceil(t)+'초':'구원군 상륙  +'+landing.add;
+      if(t>0)clr='#ffdc85';
+    }else if(C?.next&&C.next.at>clock){msg='조류 '+compassMark(C.dir)+'   ·   '+Math.ceil(C.next.at-clock)+'초 뒤 '+compassMark(C.next.to);clr='#ffdc85'}
+    else if(clock-lastTide<3.4&&C)msg='조류 반전   '+compassMark(C.dir)+' '+dirName(C.dir)+'쪽';
+    else if(clock-lastGust<3.4)msg='풍향 전환   '+compassMark(RULES.wind)+' '+dirName(RULES.wind)+'쪽';
+    else if(w&&w.at>clock){msg='바람 '+compassMark(RULES.wind)+'   ·   '+Math.ceil(w.at-clock)+'초 뒤 '+compassMark(w.to);clr='#ffdc85'}
+    else if(fleets.some(f=>clock-f.offshoreAt<1.8&&visibleShip(f,fpos(f))&&P[f.owner].shroud<=clock)){msg='적 증원 함대 출현';clr='#ff9e97'}
+    else if(C)msg='조류 '+compassMark(C.dir);
+    if(!msg)return;
+    ctx.save();const x=W/2,y=pad.t+57;
+    ctx.font='bold 13px system-ui';ctx.textBaseline='middle';ctx.textAlign='center';
+    const width=ctx.measureText(msg).width+26;
+    ctx.fillStyle='#071e2df0';ctx.strokeStyle=clr;ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(x-width/2,y-13,width,26,13);ctx.fill();ctx.stroke();
+    ctx.fillStyle=clr;ctx.fillText(msg,x,y+.5);ctx.restore();
+  }
   function draw() {
     const z = cam.z, S = 1 / z;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3418,30 +3992,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.arc(n.x, n.y, L, n.beam - 0.22, n.beam + 0.22); ctx.closePath(); ctx.fill();
     }
 
-    // trade wind: streaks drifting the way the wind blows
-    if (RULES.wind != null && !calmOn()) {
-      const ca = Math.cos(RULES.wind), sa = Math.sin(RULES.wind);
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.4 * S; ctx.lineCap = 'round';
-      for (let k = 0; k < 46; k++) {
-        const px = ((k * 97.3 + time * 34 * ca) % WW + WW) % WW, py = ((k * 151.7 + time * 34 * sa) % WH + WH) % WH;
-        if (landAt(px, py) || !vis(px, py)) continue;
-        const L = 10 + (k % 3) * 5; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - ca * L, py - sa * L); ctx.stroke();
-      }
-      ctx.lineCap = 'butt';
-    }
-    if (RULES.current) {
-      const C = RULES.current, ca = Math.cos(C.dir), sa = Math.sin(C.dir);
-      ctx.strokeStyle = 'rgba(200,245,255,0.45)'; ctx.lineWidth = 1.6 * S; ctx.lineCap = 'round';
-      for (const [cx, cy, cr] of C.zone) for (let k = 0; k < 10; k++) {
-        const u = ((time * 0.55 + k * 0.137 + cx * 0.003) % 1) * 2 - 1, w = ((k * 0.618) % 1) * 2 - 1;
-        const px = cx + ca * u * cr - sa * w * cr * 0.7, py = cy + sa * u * cr + ca * w * cr * 0.7;
-        if (!inCurrent(px, py) || landAt(px, py)) continue;
-        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - ca * 14, py - sa * 14); ctx.stroke();
-      }
-      ctx.lineCap = 'butt';
-      const z0 = C.zone[Math.floor(C.zone.length / 2)], arrow = C.dir, tx = z0[0], ty = z0[1];
-      pill(`조류 ${'→↘↓↙←↖↑↗'[Math.round(((arrow + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]}` + (C.next && C.next.at > clock ? ` · ${Math.ceil(C.next.at - clock)}초 뒤 ${'→↘↓↙←↖↑↗'[Math.round(((C.next.to + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]}` : ''), tx, ty, '#cff6ff', C.next && C.next.at > clock ? '#ffd27a' : '#7fe7ff88', 11);
-    }
+    drawStreams(S);
+    if(mission)drawRelief(S);
     if (RULES.flood) drawFlood(S);   // under the strongholds: the water spreads over the banks around them
     drawMech(S, vis, z);
     // terrain notes are explained on the start cards now, not written on the map
@@ -3525,13 +4077,15 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     }
 
     // units
-    drawSeaHits(); drawContacts();
+    for(const h of arrivals)if(!drawHid(h.n)&&h.amount>0)
+      pill('증원 +'+h.amount,h.n.x,h.n.y-rad(h.n)-S*(13+7*(clock-h.t)),'#fff3cb',TEAM[h.n.owner].c,11);
+    drawSeaHits(); paintRemnants(); drawContacts();
     const lod = z < 0.6, labels = [], transfers = [];
     for (const f of fleets) {
-      const p = fpos(f); if (!vis(p.x, p.y) || (!RULES.dust && (RULES.night ? f.owner !== 1 && !(f.seenUntil > clock) : fogHid(p.x, p.y, f.owner)))) continue;
+      const attack=lod?null:(battleView(f)||approachPose(f)),p=attack||fpos(f); if (!vis(p.x, p.y) || (!RULES.dust && (RULES.night ? f.owner !== 1 && !(f.seenUntil > clock) : fogHid(p.x, p.y, f.owner)))) continue;
       const hidden = f.owner !== 1 && race(f.owner).id === 'fog';
       const shroud = P[f.owner].shroud > clock;
-      const ang = fang(f), c = TEAM[f.owner].c, ca = Math.cos(ang), sa = Math.sin(ang);
+      const ang = attack?attack.heading:navalHeading(f), c = TEAM[f.owner].c, ca = Math.cos(ang), sa = Math.sin(ang);
       const navy = fmode(f) === 1;
       if(f.wait>0 && !hidden && !shroud && f.owner===1){
         transfers.push({x:p.x,y:p.y,navy,progress:1-f.wait/EMBARK});
@@ -3539,6 +4093,13 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       ctx.globalAlpha = hidden ? 0.28 : shroud ? 0.6 : 1;
       if (f.wait > 0) { ctx.strokeStyle = c; ctx.lineWidth = 2 * S; ctx.setLineDash([3 * S, 3 * S]); ctx.beginPath(); ctx.arc(p.x, p.y, 11, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - f.wait / EMBARK)); ctx.stroke(); ctx.setLineDash([]); }
       const skin = f.owner === 1 && meta.equip.fleet !== 'default' ? meta.equip.fleet : null;
+      if(!hidden&&!shroud&&navy&&clock-f.offshoreAt<1.4){
+        const u=(clock-f.offshoreAt)/1.4;
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(ang);ctx.globalAlpha=1-u;
+        ctx.lineWidth=2*S;ctx.strokeStyle=c;
+        for(const d of [21,28]){ctx.beginPath();ctx.moveTo(-d*S,-6*S);ctx.lineTo((6-d)*S,0);ctx.lineTo(-d*S,6*S);ctx.stroke()}
+        ctx.restore();
+      }
       if (lod) {
         // zoomed out: one arrow (fleet) or diamond (army) per group, size by tier, constant on screen
         const tier = fleetTier(f.amt), sz = (5 + tier * 1.8) * S;
@@ -3563,7 +4124,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       let reach = 8;
       const st = f._fl || (f._fl = { f: Math.cos(ang) >= 0 ? 1 : -1 }), amtD = hidden ? 3 : f.amt;
       if (navy && f.turtle) reach = drawTurtle(ctx, p.x, p.y, ang, c);
-      else if (navy) { reach = movingFleet(ctx,p,ang,amtD,rid,c,skin,time,f); if (f.fire || f.burnUntil > clock) flames(ctx, p.x, p.y - 2, 7, f.seed); }
+      else if (navy) { reach = movingFleet(ctx,p,ang,amtD,rid,c,skin,time,f); if(attack)drawVolley(attack); if (f.fire || f.burnUntil > clock) flames(ctx, p.x, p.y - 2, 7, f.seed); }
       else {
         const march=f.wait>0?0:clock;
         reach=SV.troops(ctx,p.x,p.y,ang,amtD,c,skin,march,st,f.owner,f.seed);
@@ -3578,11 +4139,31 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       const merged = [], near = 30 * S;
       for (const l of labels) { const m = merged.find(q => q.o === l.o && Math.abs(q.x - l.x) < near && Math.abs(q.y - l.y) < near); if (m) { m.a += l.a; m.n++; } else merged.push({ ...l, n: 1 }); }
       ctx.font = `700 ${10.5 * S}px "Gowun Dodum", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+      const used=[];
       for (const m of merged) {
-        const txt = String(Math.round(m.a)), y2 = m.y + m.off;
-        ctx.lineWidth = 3 * S; ctx.strokeStyle = 'rgba(8,21,31,0.85)'; ctx.strokeText(txt, m.x, y2);
-        ctx.fillStyle = m.o === 1 ? '#ffe2ae' : '#e6edf2'; ctx.fillText(txt, m.x, y2);
-        ctx.fillStyle = TEAM[m.o].c; ctx.fillRect(m.x - ctx.measureText(txt).width / 2, y2 + 11 * S, ctx.measureText(txt).width, 1.6 * S);
+        const txt = String(Math.round(m.a));
+        let tx=m.x,y2=m.y+m.off;
+        const hw=ctx.measureText(txt).width/2+5*S;
+        const pad=Math.max(14,m.off)+10*S;
+        let best=1e6;
+        for(const [dx,dy] of [[0,m.off],[0,-pad-6*S],[-pad,-6*S],[pad,-6*S],[-pad,m.off],[pad,m.off],[0,m.off+17*S],[-pad,-pad],[pad,-pad]]){
+          const x=m.x+dx,y=m.y+dy,cy=y+5*S;
+          let cost=0;
+          if(x<cam.x+hw||x>cam.x+W*S-hw||y<cam.y+4*S||y>cam.y+H*S-15*S)cost+=200;
+          if(used.some(b=>Math.abs(x-b.x)<hw+b.hw&&Math.abs(cy-b.cy)<16*S))cost+=120;
+          if(nodes.some(n=>!drawHid(n)&&Math.hypot(n.x-x,n.y-cy)<rad(n)+hw))cost+=50;
+          if(nodes.some(n=>n.label&&Math.abs(n.x-x)<hw+34*S&&Math.abs(n.y+rad(n)*1.45+6*S-cy)<18*S))cost+=36;
+          if(labels.some(l=>Math.hypot(x-l.x,cy-l.y)<Math.max(l.off*.7,10*S)))cost+=20;
+          if(cost<best){best=cost;tx=x;y2=y}
+          if(!cost)break;
+        }
+        used.push({x:tx,cy:y2+5*S,hw});
+        if(merged.length>=3||m.n>1){
+          ctx.fillStyle='#071b29ef';ctx.beginPath();ctx.roundRect(tx-hw,y2-2*S,2*hw,15*S,5*S);ctx.fill();
+        }
+        ctx.lineWidth = 3 * S; ctx.strokeStyle = 'rgba(8,21,31,0.85)'; ctx.strokeText(txt, tx, y2);
+        ctx.fillStyle = m.o === 1 ? '#ffe2ae' : '#e6edf2'; ctx.fillText(txt, tx, y2);
+        ctx.fillStyle = TEAM[m.o].c; ctx.fillRect(tx - ctx.measureText(txt).width / 2, y2 + 11 * S, ctx.measureText(txt).width, 1.6 * S);
       }
       ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'miter';
     }
@@ -3767,6 +4348,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         ctx.fillRect(3, -0.8, 3.4, 1.4); ctx.beginPath(); ctx.arc(6.8, -0.3, 1.3, 0, 6.283); ctx.fill();
         ctx.fillStyle = '#ffd27a'; ctx.fillRect(-2.2, -3.4, 2.4, 1.6); ctx.restore();
       }
+      else if(!c.foe) movingFleet(ctx,c,c.ang,76,"merchant",cc,null,time,{owner:1,artType:"merchant",seed:1});
       else for (const [lx, ly, L, mm] of [[-14, -9, 7, 2], [-14, 9, 7, 2], [3, 0, 11, 3]]) { ctx.save(); ctx.translate(c.x + lx * ca2 - ly * sa2, c.y + lx * sa2 + ly * ca2); ctx.rotate(c.ang); ship(ctx, L, mm, c.foe ? '#4a2430' : '#6b4a22', cc, c.foe ? '#ffd6de' : '#fff1c2', time, mm === 3); ctx.restore(); }
       pill(`${c.land ? '금 대상' : c.name} ${Math.ceil(c.amt)}`, c.x, c.y - 26 * Math.max(1, S * 0.8), cc, cc + '99');
     }
@@ -3825,7 +4407,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         const b = wn.to, k = 0.5 + 0.5 * Math.sin(time * 6);
         ctx.setLineDash([3, 3]); ctx.strokeStyle = `rgba(255,210,122,${0.5 + 0.5 * k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - Math.cos(b) * 13, cy - Math.sin(b) * 13); ctx.lineTo(cx + Math.cos(b) * 13, cy + Math.sin(b) * 13); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(cx + Math.cos(b) * 14, cy + Math.sin(b) * 14, 2.6, 0, 6.283); ctx.fill();
-        ctx.fillText(`${Math.ceil(wn.at - clock)}초 뒤`, cx, cy + 42);
+
       }
     }
     if (RULES.snow && state !== 'menu') {   // blizzard: streaks of snow driving across the screen the way it blows
@@ -3847,7 +4429,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-    placeUi();
+    if(!finale)sceneNotice();
+    paintHighlight();drawPincers();placeUi();
   }
   const STONE = {};
   // rework mechanics on the map: harbour chains, a crowded strait, an unopened canal, a growing causeway, a kingdom choosing sides
@@ -4323,7 +4906,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   $('pSet').addEventListener('click', gesture(() => { feel('tick'); showSettings(); }));
   // ----- dev mode: memos taken anywhere, with the screen and battle state, gathered on the home screen to copy in one go -----
   // ----- patch log: what changed in each mission, shown only in dev mode so a playtest can check it -----
-  const PATCH_LATEST = 'v105';
+  const PATCH_LATEST = 'v106';
   const PATCH_LOG = {
     ea1: [['v103', ['연환선 36→52, 조조 본영 60→90 (불 없이 밀면 비싸게)']]],
     ea2: [['v103', ['강 어귀에 좁은 물목: 30명 넘는 함대는 강을 못 거슬러 오름', '기슭 진영 20→28, 포위 진영 36→50', '적 한 단계 강하게, 중립 섬 병력 2배']]],
@@ -4388,7 +4971,9 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   const patchOf = id => PATCH_LOG[id] || null;
   const patchLast = id => { const p = patchOf(id); return p ? p[p.length - 1] : null; };
   const patchText = id => { const p = patchLast(id); return p ? `${p[0]} 패치 · ${p[1].join(' · ')}` : ''; };
-  const BUILD = 'v105', DEV_VER = BUILD;
+  for(const id of ['ea7','ea9','ea10','mx1','mx9'])
+    (PATCH_LOG[id] ||= []).push(['v106',['협공 방향과 보너스 표시, 임무 목표 달성 강조']]);
+  const BUILD = 'v106', DEV_VER = BUILD;
   // experimental rules (v102): switched per device from Settings, and only while dev mode is on, so other players never get them
   const EXP_NAME = { pin: '협공', mom: '기세', hold: '버티기', pack: '과밀', raid: '빈집', big: '감속', slow: '0.85배' };
   let EXP = store.get('exp', {});
@@ -4440,7 +5025,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       li.append(d, x); ul.append(li);
     });
     const latest = Object.entries(PATCH_LOG).filter(([, p]) => p[p.length - 1][0] === PATCH_LATEST).map(([id]) => { const m = REGIONS.flatMap(r => r.missions || []).find(x => x.id === id); return m ? m.name : id; });
-    $('memoPatchNote').textContent = latest.length ? `${PATCH_LATEST} 패치에서 바뀐 미션: ${latest.join(', ')}` : 'v105 · 해상 교전·항로·육해 전환·보상·시간대';
+    $('memoPatchNote').textContent = latest.length ? `${PATCH_LATEST} 패치에서 바뀐 미션: ${latest.join(', ')}` : 'v106 · 협공과 임무 완수 연출';
     const nNew = memoNew().length, nSent = memos.length - nNew;
     $('memoListNote').textContent = memos.length ? `새 메모 ${nNew}개 · 전달한 메모 ${nSent}개. 복사하면 그 메모들은 '전달함'으로 표시돼요. 복사가 안 되면 아래 칸을 길게 눌러 전체 선택해 복사하세요.` : '아직 메모가 없어요. 설정에서 개발 모드를 켜면 화면 오른쪽 메모 버튼으로 남길 수 있어요.';
     $('memoCopy').textContent = nNew ? `새 메모 복사 (${nNew})` : '전체 다시 복사'; $('memoClearSent').textContent = `전달한 메모 지우기 (${nSent})`; $('memoClearSent').disabled = !nSent;
@@ -4486,6 +5071,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     const shown = id => { const e = $(id); return !!e && !e.hidden; };
     const btn = id => { const e = $(id); return e && !e.hidden && e.offsetParent !== null ? e : null; };
     const step = () => {
+      if(finale){closeHighlight();return true}
       if (state === 'tour' || state === 'choice') return true;   // a mechanism card or a choice is up: it closes with its own buttons
       const order = [['exitOv', 'exitNo'], ['memoOv', 'memoCancel'], ['memoListOv', 'memoListBack'], ['guideOv', 'guideBack'], ['introOv', 'introSkip'], ['setOv', 'setBack'],
         ['winOv', 'contBtn'], ['pauseOv', 'restartNo', 'resumeBtn'], ['endOv', 'mapBtn', 'setBtn'], ['brief', 'bBack'], ['camp', 'chartBack', 'campBack'],
@@ -6808,7 +7394,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   const starHtml = n => '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`;
   const OVERLAYS = ['trainAsk', 'home', 'menu', 'camp', 'brief', 'pauseOv', 'endOv', 'shop', 'achOv', 'winOv', 'guideOv', 'introOv', 'setOv'];
   function setInGame(on) { $('wrap').classList.toggle('in-game', on); $('choice').hidden = true; clearInterval(choiceT); choiceT = null; }
-  function hideAll() { OVERLAYS.forEach(id => $(id).hidden = true); campOpen = false; homeOpen = false; introOpen = null; $('coach').hidden = true; $('goal').hidden = true; stage.classList.remove('has-goal', 'coach-top'); }
+  function hideAll() { resetHighlights(); OVERLAYS.forEach(id => $(id).hidden = true); campOpen = false; homeOpen = false; introOpen = null; $('coach').hidden = true; $('goal').hidden = true; stage.classList.remove('has-goal', 'coach-top'); }
   function toMenuState() { seaAmb(false); setInGame(false); state = 'menu'; tapSel = null; aiming = false; }
   function showHome() { hideAll(); toMenuState(); mission = null; $('home').hidden = false; achCheck('menu'); paintHomeMeta(); $('campStarsHome').textContent = `★ ${totalStars()}/${maxStars()}`; homeOpen = true; buildEmblems(); paintScenePick(); }
   function showFree() { hideAll(); toMenuState(); mission = null; $('menu').hidden = false; buildRaceChips(); paintRace(); previewMap(); }
@@ -8042,7 +8628,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     }
     for (const w of waves) if (!w.done && clock >= w.at) {
       w.done = true; const n = tagNode(w.tag);
-      if (n && n.owner && n.owner !== 1) { n.count += w.add; ring(n.x, n.y, rad(n) * 1.3, TEAM[n.owner].c, 1.2); toast(`${teamName(n.owner)} 증원 +${w.add}`); }
+      if (n && n.owner && n.owner !== 1) { n.count += w.add; if(!drawHid(n))arrivals.push({n,t:clock,amount:w.add}); ring(n.x, n.y, rad(n) * 1.3, TEAM[n.owner].c, 1.2); toast(`${teamName(n.owner)} 증원 +${w.add}`); }
     }
     mechTick();
     coachTick(); goalUi(tot);
@@ -8208,7 +8794,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     $('winStars').hidden = !mission; $('winStars').innerHTML = starHtml(lastRes.stars); showWhy($('winWhy'), lastRes, !!mission);
     $('winText').textContent = gst.nelson && mission && mission.id === 'nx11' ? '포대 절반을 잃은 덴마크가 휴전을 받아들였어요. 넬슨은 요새까지 가지 않고, 신호를 못 본 척한 채 전투를 끝냈어요. 여기서 끝내도 되고, 요새 점령까지 계속할 수도 있어요.' : mission && mission.epilogue ? mission.epilogue : mission ? '목표를 달성했어요. 여기서 끝내도 되고, 남은 적을 끝까지 몰아낼 수도 있어요.' : '승리 조건을 달성했어요. 여기서 끝내도 되고, 바다를 완전히 점령할 때까지 계속할 수도 있어요.';
     $('winReward').textContent = rewardText(lastRes.reward);
-    $('winOv').hidden = false; awardPanel('win',lastRes,true);
+    stageHighlight('win',lastRes);
   }
   $('contBtn').addEventListener('click', gesture(() => {
     overtime = true; state = 'play'; $('winOv').hidden = true; seaAmb(true); feel('send');
@@ -8251,8 +8837,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       $('againBtn').textContent = '한 판 더'; $('againBtn').classList.remove('alt');
     }
     $('endOv').classList.toggle('wonPanel',!!ok);
-    $('endOv').hidden = false;
-    awardPanel('end',r,ok && !wonOnce);
+    if(ok&&!wonOnce)stageHighlight('end',r,conquest);
+    else { $('endOv').hidden=false; awardPanel('end',r,false); }
   }
   function showReward(p) { $('endReward').textContent = rewardText(p); }
   function pause() {
