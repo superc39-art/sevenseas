@@ -703,8 +703,6 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
  box-sizing:border-box;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;
  line-height:1.35;padding:5px 7px;border:0;background:var(--deep-shade);border-radius:5px;
  text-align:center;max-width:calc(100% - 184px)}
-#stage:has(#mini[hidden]) #goal{max-width:calc(100% - 130px);left:10px;transform:none}
-#stage:has(#fitBtn[hidden]):has(#mini[hidden]) #goal{max-width:calc(100% - 28px);left:50%;transform:translateX(-50%)}
 .stage.has-goal:not(.coach-top) .toast,.coach.top{top:58px}
 #pauseGoal{margin:0;font-size:14px;line-height:1.65;color:var(--paper)}
 @media(max-height:550px) and (min-width:640px){
@@ -712,22 +710,126 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
  #winOv .lead{grid-row:5}
 }
 #goal{text-wrap:balance}
+/* v108 · 원정 항로와 항해 일지 */
+#sheet,#chartSheet{border-radius:0;background:var(--harbour);box-shadow:none;border-top:1px solid var(--rule)}
+#sheet{gap:0}
+#sheet h2,#chartName,.camp-top b{color:var(--paper);font-size:19px}
+#sheet .sheet-note{margin:4px 0 10px;color:var(--dim)}
+#sheet .rrow{grid-template-columns:30px 1fr auto;min-height:48px;border:none;border-bottom:1px solid var(--rule);border-radius:0;padding:9px 4px;gap:8px;color:var(--dim)}
+#sheet .rrow i{background:none;font:600 14px system-ui;width:auto;height:auto;color:inherit}
+#sheet .rrow:is(.open,.done){color:var(--brass);background:linear-gradient(to right,var(--brass) var(--mapped),var(--rule) 0) bottom/100% 2px no-repeat}
+.seaNext{display:block;color:var(--paper);font-size:13px;margin-top:4px}
+#sheet .rrow small{color:inherit}
+#chartTop,.camp-top{top:0;left:0;right:0;padding:6px 10px;background:var(--deep-shade);gap:8px}
+#chartTop .ghost,.camp-top .ghost{padding:4px 6px;flex:none;border:0;color:var(--dim);background:none;min-width:44px}
+#chartTop span,#campStars{white-space:nowrap;color:var(--brass);background:none;padding:0}
+#chartName{white-space:nowrap;font-size:clamp(15px,4.7vw,21px)}
+#chartSheet{height:var(--csh,clamp(194px,42dvh,415px))}
+.logHead{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;width:100%;max-width:560px;margin:auto;flex:none;font-size:13px;color:var(--brass)}
+.logHead strong{padding-left:6px;font-weight:400}
+#csHandle{height:44px}
+#spyToggle{border:0;background:none;font:inherit;min-height:44px;color:var(--dim);cursor:pointer}
+#spyToggle[aria-pressed=true]{color:var(--brass);text-decoration:underline;text-underline-offset:4px}
+#chartSheet .lens{border-radius:0;box-shadow:none;background:none;border-top:1px solid var(--rule)}
+.lens-glass{display:none}
+#chartList{padding:0;gap:0}
+#chartList .mrow{scroll-snap-align:start;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;min-height:62px;box-shadow:none;will-change:auto;grid-template-columns:28px minmax(0,1fr) auto;padding:7px 8px}
+#chartList .mrow.focus{background:#142836;box-shadow:inset 3px 0 var(--brass)}
+#chartList .mrow:disabled{opacity:.76}
+#chartList .mrow:not(.done) .no{color:var(--dim);background:none}
+#chartList .mrow.focus .no{color:var(--ink);background:var(--brass)}
+#chartList .nm b{color:var(--paper);font-size:16px}
+#chartList .nm span{color:var(--dim);font-size:13px}
+#chartList .mrow:disabled .stars{color:var(--dim)}
+@media(max-height:460px){#chartSheet{height:var(--csh,42dvh)}#chartList .mrow{min-height:54px}}
+/* Collection and settings */
+:is(#shop,#achOv,#setOv,#trainAsk){background:var(--harbour);backdrop-filter:none;justify-content:flex-start;padding-top:max(8px,env(safe-area-inset-top))}
+#trainAsk{justify-content:safe center}
+:is(#shop,#achOv,#setOv) .panel{gap:10px;flex:none}
+:is(#shop,#achOv,#setOv) .topline{position:sticky;top:-8px;z-index:3;padding:6px 0;background:var(--harbour);border-bottom:1px solid var(--rule)}
+:is(#shop,#achOv,#setOv,#trainAsk) h1{font-size:23px;color:var(--paper)}
+:is(#shop,#achOv,#setOv) .topline button{background:none;border:0;padding-inline:2px;color:var(--dim);min-height:44px}
+#shopTabs,.strip{display:flex;align-items:center;gap:0;border-bottom:1px solid var(--rule)}
+#shopTabs button,.strip button{background:none;border:0;border-radius:0;min-height:44px;padding:0 2px;color:var(--dim);font:inherit;font-size:14px;flex:1;cursor:pointer}
+#shopTabs button[aria-pressed=true],.strip button[aria-pressed=true]{box-shadow:inset 0 -2px var(--brass);color:var(--brass)}
+#fleetSizes{margin-top:-6px}
+#fleetSizes span{font-size:13px;color:var(--dim);padding-right:10px}
+#shopGrid{gap:12px}
+#shopGrid .item{border:0;border-radius:0;padding:0 0 12px;box-shadow:none;animation:none;background:none;border-bottom:1px solid var(--rule);word-break:keep-all;overflow-wrap:anywhere}
+#shopGrid .item:has(.buy){grid-template-rows:auto auto 1fr auto}
+.sample{position:relative}
+#shopGrid .tier{left:4px;top:4px;border:0;background:none;font-size:12px;padding:1px}
+.listen{position:absolute;right:0;bottom:0;min-width:54px;height:44px;padding:19px 6px 2px;border:0;background:none;color:var(--paper);font:12px var(--f-body);cursor:pointer;text-shadow:0 1px 2px #000}
+#shopGrid .buy{min-height:44px;border-radius:4px}
+#shopGrid .on .buy{background:#162934;color:var(--brass);border-color:transparent}
+#shopGrid .on .preview{outline:1px solid var(--brass)}
+#shopGrid .item-desc,#achList div span,#setOv .note-plain{font-size:13px;color:var(--dim)}
+#shopGrid b,#achList b{color:var(--paper);font-size:16px}
+#achList{gap:0}
+#achList li{padding:13px 0;border:0;border-bottom:1px solid var(--rule);border-radius:0}
+#achList .mark{background:none;border:1px solid var(--rule)}
+#achList .done .mark{background:none;color:var(--brass);border-color:var(--brass)}
+#achEmpty{text-align:center;color:var(--dim)}
+#setOv .chipbtn{min-height:44px;min-width:58px;border-radius:5px;border-style:solid}
+#setOv .chipbtn:disabled{opacity:.55}
+#setOv .divider,#setOv .note-plain+.optrow{border-top:1px solid var(--rule);padding-top:12px}
+#setOv .vol input{height:32px;min-width:0}
+#setOv .optrow{color:var(--paper)}
+#trainAsk .btn{border-radius:5px;box-shadow:none}
+/* In battle */
+.ownForce{font-size:12px;color:var(--dim);white-space:nowrap}
+.hud .bar{height:7px;border-radius:2px}
+#hudSub{color:var(--dim);font-variant-numeric:tabular-nums}
+#goal{color:var(--paper)}
+#coach{border:0;border-left:3px solid var(--brass);border-radius:2px;background:var(--deep-shade);padding:8px 42px 9px 12px}
+#coachClose{width:44px;height:44px;right:0;top:0}
+#ratios .icon,#ratios .skill,#ratios .ratio{border-radius:5px}
+#ratios .icon{min-height:44px}
+@media(max-width:360px){.hud{gap:6px}.ownForce{font-size:0}#shopTabs button{font-size:13px}}
+#sampleStatus:empty{display:none}
+#sampleStatus{font-size:13px;color:var(--brass)}
+.wrap.in-game{gap:6px;padding-top:max(5px,env(safe-area-inset-top))}
+.hud{row-gap:2px}
+.hud #goal{position:static;transform:none;grid-column:1/-1;max-width:100%;width:100%;box-sizing:border-box;color:var(--paper);background:transparent;border-radius:0;border-top:1px solid var(--rule);padding:4px 0 0;font-size:13px;line-height:1.32;z-index:auto}
+#stage.has-goal:not(.coach-top) .toast{top:12px}
+#ratios .skill span{border-radius:3px}
+#ratios .skill:not(.ready) span{color:var(--paper)}
+#ratios .skill small{font-size:12px}
+#ratios .skill.aim span{color:var(--ink)}
+#mini{left:6px;top:6px}
+#fitBtn{top:6px;right:6px}
+@media(max-height:460px){.hud #goal{padding-top:0;border:none}.wrap.in-game{gap:4px}}
+.wrap:has(#stage.finishing) #goal{visibility:hidden}
+@media(max-width:440px){
+ #ratios{gap:5px}
+ #ratios .ratio{flex-direction:column-reverse;align-items:stretch;justify-content:center;gap:8px;padding:0 13px 8px}
+ #ratios .ratio b{text-align:center;min-width:0;font-size:15px}
+ #ratios .rtrack{flex:none;height:5px}
+ #ratios .rthumb{width:16px;height:16px}
+ #ratios .rtrack i{height:9px}
+ #ratios:has(#spec:not([hidden])){display:grid;grid-template-columns:1fr 1fr 44px 44px}
+ #ratios:has(#spec:not([hidden])) .ratio{grid-column:1/-1;flex-direction:row;align-items:center;gap:16px;padding:0 12px}
+ #ratios:has(#spec:not([hidden])) .rtrack{flex:1}
+ #ratios:has(#spec:not([hidden])) .ratio b{min-width:42px}
+ .wrap:not(.in-game) #ratios{display:none!important}
+}
 </style>
 
 <div class="splash" id="splash" role="img" aria-label="Main &amp; More Studio"><canvas id="splashCv"></canvas></div>
 
 <div class="wrap" id="wrap">
   <div class="hud">
-    <div class="num" id="meN">0</div>
+    <div class="ownForce">아군 <span class="num" id="meN">0</span></div>
     <div class="bar" id="bar"></div>
     <div class="foes"><span>상대 <b id="foeN">0</b></span><small id="hudSub" title="경과 시간 · 이동 중 잃은 병력">0:00</small></div>
+    <div class="goal" id="goal" hidden></div>
   </div>
 
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
     <canvas id="mini" hidden></canvas>
     <button class="fit" id="fitBtn" type="button" hidden>전체 보기</button>
-    <div class="goal" id="goal" hidden></div>
+
     <div class="toast" id="toast" style="opacity:0"></div>
     <div class="tour" id="tour" hidden><div class="tour-dim" id="tourDim"></div><div class="tour-ring" id="tourRing" hidden></div>
       <div class="tour-card" id="tourCard"><small id="tourStep"></small><canvas class="tour-pic" id="tourPic" hidden></canvas><b id="tourTitle"></b><p id="tourText"></p><button class="btn" id="tourOk" type="button">확인</button></div></div>
@@ -820,7 +922,7 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
       <div class="sheet" id="sheet"></div>
       <canvas id="chart" hidden></canvas>
       <div class="chart-top" id="chartTop" hidden><button class="ghost" id="chartBack" type="button">← 세계</button><b id="chartName"></b><span id="chartStars"></span><button class="ghost" id="chartStory" type="button" aria-label="지역 이야기 다시 보기">▶</button></div>
-      <div class="chart-sheet" id="chartSheet" hidden><div class="cs-handle" id="csHandle"><i></i><span>끌어서 펼치기</span></div><div class="lens"><div class="chart-list" id="chartList"></div><div class="lens-glass"></div></div></div>
+      <div class="chart-sheet" id="chartSheet" hidden><div class="logHead"><strong id="legCount"></strong><div class="cs-handle" id="csHandle"><i></i><span>끌어서 펼치기</span></div><button id="spyToggle" aria-pressed="false" type="button">전장 보기</button></div><div class="lens"><div class="chart-list" id="chartList"></div><div class="lens-glass"></div></div></div>
     </div>
 
     <div class="overlay" id="brief" hidden>
@@ -854,12 +956,12 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
         <div class="topline"><button class="ghost" id="setBack" type="button">← 닫기</button><h1>설정</h1></div>
         <div class="optrow"><span>배경음악</span><button type="button" class="chipbtn" id="musBtn" aria-pressed="true">켜짐</button></div>
         <label class="vol"><span>음악 크기</span><input type="range" id="musVol" min="0" max="100" step="5"><b id="musVolT">70</b></label>
-        <p class="note-plain small">처음 화면과 지역마다 다른 음악이 흘러요. 전투 중에는 전투 편곡으로 바뀌어요.</p>
-        <div class="optrow"><span>효과음</span><button type="button" class="chipbtn" id="sndBtn" aria-pressed="true">켜짐</button><button type="button" class="chipbtn ghosty" id="sndTest">시험</button></div>
+        <p class="note-plain small">지역을 옮기거나 전투에 들어가면 음악이 바뀝니다.</p>
+        <div class="optrow"><span>효과음</span><button type="button" class="chipbtn" id="sndBtn" aria-pressed="true">켜짐</button><button type="button" class="chipbtn ghosty" id="sndTest">포격</button></div>
         <label class="vol"><span>효과음 크기</span><input type="range" id="sfxVol" min="0" max="100" step="5"><b id="sfxVolT">80</b></label>
         <div class="optrow"><span>진동</span><button type="button" class="chipbtn" id="hapBtn" aria-pressed="true">켜짐</button><button type="button" class="chipbtn ghosty" id="hapTest">시험</button></div>
         <p class="note-plain small" id="hapNote"></p>
-        <div class="optrow"><span>개발 모드 (플레이 메모)</span><button type="button" class="chipbtn" id="devBtn" aria-pressed="false">꺼짐</button></div>
+        <div class="optrow divider"><span>개발 모드 (플레이 메모)</span><button type="button" class="chipbtn" id="devBtn" aria-pressed="false">꺼짐</button></div>
         <div id="expBox" hidden>
           <p class="note-plain small" style="color:var(--amber);margin-top:6px">실험 규칙 · 개발 모드가 켜져 있을 때만 이 기기에서 적용돼요</p>
           <div class="optrow"><span>협공 · 두 방향 3초 안 ×1.3</span><button type="button" class="chipbtn" data-exp="pin" aria-pressed="false">꺼짐</button></div>
@@ -912,7 +1014,8 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
       <div class="panel">
         <div class="topline"><button class="ghost" id="shopBack" type="button">← 처음</button><h1>보물창고</h1><span class="pearls" id="shopPearls">진주 0</span></div>
         <div class="seg" id="shopTabs"><button type="button" data-v="0">거점</button><button type="button" data-v="1">함선</button><button type="button" data-v="2">점령 효과</button><button type="button" data-v="3">비밀 선단</button></div>
-        <div class="shop-grid" id="shopGrid"></div>
+        <div id="fleetSizes" class="strip" hidden aria-label="미리보기 병력"><span>병력</span><button data-size="8">8</button><button data-size="30">30</button><button data-size="75">75</button><button data-size="150">150</button></div>
+        <div id="sampleStatus" role="status"></div><div class="shop-grid" id="shopGrid"></div>
         <p class="note-plain">진주는 임무에서 새로 딴 별(별마다 10), 처음 깬 임무(10), 자유 전투 승리(난이도·상대 수·맵 크기에 따라), 오늘의 첫 승리(30), 업적으로 모아요. 전설 등급 일부는 업적을 달성해야만 얻을 수 있어요. 모든 아이템은 모습만 바꾸고 능력은 그대로예요.</p>
       </div>
     </div>
@@ -920,6 +1023,8 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
     <div class="overlay" id="achOv" hidden>
       <div class="panel">
         <div class="topline"><button class="ghost" id="achBack" type="button">← 처음</button><h1>업적</h1><span class="pearls" id="achCount">0/0</span></div>
+        <div class="strip" id="achFilter"><button data-kind="all">전체</button><button data-kind="todo">도전 중</button><button data-kind="done">달성</button></div>
+        <p id="achEmpty" hidden></p>
         <ul class="ach-list" id="achList"></ul>
       </div>
     </div>
@@ -1186,6 +1291,16 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
     chapter: t => { tone(98, t, 2.4, { vol: 0.12, attack: 0.6 }); tone(147, t + 0.2, 2.2, { type: 'triangle', vol: 0.06, attack: 0.6 }); [392, 523, 587, 784].forEach((f, i) => tone(f, t + 0.6 + i * 0.32, 1.2, { type: 'triangle', vol: 0.05, attack: 0.05 })); hiss(t, 2.4, { vol: 0.06, f: 300, to: 900, q: 0.6, attack: 1 }); },
     ach:     t => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.07, i === 3 ? 0.8 : 0.22, { type: 'triangle', vol: 0.09 })); tone(1568 * 2, t + 0.3, 0.6, { vol: 0.02 }); hiss(t + 0.25, 0.5, { vol: 0.05, f: 6000, type: 'highpass' }); },
     achBig:  t => { [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.1, 0.3, { type: 'triangle', vol: 0.1 })); [1047, 1319, 1568].forEach(f => tone(f, t + 0.45, 1.3, { vol: 0.05, attack: 0.05 })); tone(65, t + 0.45, 0.6, { vol: 0.2, to: 40 }); hiss(t + 0.45, 0.9, { vol: 0.07, f: 5000, type: 'highpass' }); },
+    harborHit: t => {
+      tone(148,t,.19,{vol:.145,to:52,attack:.003});
+      hiss(t,.095,{vol:.105,f:1640,to:620,q:.8,attack:.002});
+      hiss(t+.055,.31,{vol:.085,f:620,to:210,type:'lowpass',attack:.034});
+    },
+    boarding: t => {
+      hiss(t,.18,{vol:.11,f:900,to:430,attack:.006});
+      tone(392,t+.035,.105,{vol:.09,to:368});
+      tone(587,t+.116,.19,{vol:.072,to:566});
+    },
     cannon:  t => { tone(95 * jit(0.2), t, 0.22, { vol: 0.16, to: 40 }); hiss(t, 0.18, { vol: 0.12, f: 380 * jit(0.3), type: 'lowpass', attack: 0.002 }); hiss(t + 0.05, 0.25, { vol: 0.05, f: 1600, q: 0.7 }); },
     win:     t => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.12, i === 4 ? 1.1 : 0.32, { type: 'triangle', vol: 0.11 })),
     lose:    t => [392, 349, 311, 262].forEach((f, i) => tone(f, t + i * 0.2, i === 3 ? 0.9 : 0.4, { vol: 0.12 })),
@@ -1193,7 +1308,7 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
   function sound(kind, arg) {
     if (!sndOn || !AC || AC.state !== 'running' || !SND[kind]) return;
     const now = AC.currentTime;
-    if (lastSnd[kind] && now - lastSnd[kind] < (kind === 'cannon' ? 0.28 : 0.07)) return;
+    if (lastSnd[kind] && now - lastSnd[kind] < (kind==='harborHit' ? .19 : kind==='cannon' ? .28 : kind==='clash' ? .14 : .07)) return;
     lastSnd[kind] = now;
     try { SND[kind](now + 0.01, arg); } catch (e) {}
   }
@@ -1985,6 +2100,7 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
     const prev=f.pts[Math.max(0,Math.min(f.seg,f.pts.length-1)-1)];
     if(!prev)return;
     const pose=approachPose(f,true);
+    if(pose && pose.range>=12 && (n.owner===1||f.owner===1))sound('harborHit');
     const image=pose&&{owner:f.owner,seed:f.seed,amt:f.amt,rid:race(f.owner).id,skin:f.owner===1&&meta.equip.fleet!=='default'?meta.equip.fleet:null};
     seaHits.push({pose,image,x:n.x,y:n.y,r:rad(n),a:pose?pose.bearing+Math.PI:Math.atan2(prev.y-n.y,prev.x-n.x),t:time});
     if(seaHits.length>20)seaHits.shift();
@@ -3197,7 +3313,10 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
         burst((pos[i].x + pos[j].x) / 2, (pos[i].y + pos[j].y) / 2, ma ? '#dde8ef' : '#e8d3a8', 10);
         if(!ma||!finishMeeting(a,b,pos[i],pos[j],a0,b0))clashVisual(a,b,pos[i],pos[j],ma);
         if (a.turtle || b.turtle) impactFx((pos[i].x + pos[j].x) / 2, (pos[i].y + pos[j].y) / 2, a.turtle ? b0 - b.amt : a0 - a.amt);
-        if (a.owner === 1 || b.owner === 1) feel('clash');
+        if(a.owner===1 || b.owner===1){
+          if(RULES.corvus && ma && winner?.owner===1){sound('boarding');haptic('clash')}
+          else feel('clash');
+        }
         if (a.amt <= 0) break;
       }
     }
@@ -3275,7 +3394,7 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
     $('foeN').textContent = `${left}/${teams.length - 1}`;
     // elapsed time and troops lost on the move (clashes, cannon fire, storms)
     const st = mission && mission.stars.stat && mission.stars.stat !== 'loot' ? mission.stars : null;
-    const sub = st ? `${fmt(clock)} · ★ ${st.short || STAT_SHORT[st.stat] || st.label} ${statVal(st.stat)}${st.more ? '/' + st.best[0] : ` (${st.best[0]} 이하)`}` : `${fmt(clock)} · 잃은 병력 ${Math.round(gst.lostTroops || 0)}`;
+    const sub = st ? `${fmt(clock)} · ★ ${st.short || STAT_SHORT[st.stat] || st.label} ${statVal(st.stat)}${st.more ? '/' + st.best[0] : ` (${st.best[0]} 이하)`}` : `${fmt(clock)} · 이동 손실 ${Math.round(gst.lostTroops || 0)}`;
     if ($('hudSub').textContent !== sub) $('hudSub').textContent = sub;
     for (const o of teams) if (barEls[o]) barEls[o].style.width = (t.share[o] * 100).toFixed(2) + '%';
     return t;
@@ -4800,8 +4919,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     $('fitBtn').hidden = state === 'menu' || minZ() >= 0.72;
     $('fitBtn').textContent = fitsAll() ? '내 거점으로' : '전체 보기';
     if (!show || (miniTick++ % 4)) return;
-    const mw = WW > WH ? 96 : Math.max(52, Math.min(66, 124 * WW / WH)), mh = mw * WH / WW;
-    if (mini.width !== Math.round(mw * dpr)) { mini.width = Math.round(mw * dpr); mini.height = Math.round(mh * dpr); mini.style.width = mw + 'px'; mini.style.height = mh + 'px'; }
+    const mw = WW > WH ? (W<370 ? 74 : 90) : Math.max(44, Math.min(60, (H<500?82:105) * WW / WH)), mh = mw * WH / WW;
+    if (mini.width !== Math.round(mw * dpr) || mini.height !== Math.round(mh * dpr)) { mini.width = Math.round(mw * dpr); mini.height = Math.round(mh * dpr); mini.style.width = mw + 'px'; mini.style.height = mh + 'px'; }
     const k = mw / WW;
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     mctx.imageSmoothingEnabled = true; mctx.drawImage(miniLand, 0, 0, mw, mh);
@@ -5124,6 +5243,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       : '이 기기나 브라우저는 진동을 지원하지 않아요.';
   }
   function paintSnd() {
+    $('sndTest').disabled=!sndOn||!sfxVol;
     $('sndBtn').setAttribute('aria-pressed', sndOn); $('sndBtn').textContent = sndOn ? '켜짐' : '꺼짐';
     $('musBtn').setAttribute('aria-pressed', musOn); $('musBtn').textContent = musOn ? '켜짐' : '꺼짐';
     $('musVol').value = musVol; $('musVolT').textContent = musVol; $('sfxVol').value = sfxVol; $('sfxVolT').textContent = sfxVol;
@@ -5133,7 +5253,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   $('pSet').addEventListener('click', gesture(() => { feel('tick'); showSettings(); }));
   // ----- dev mode: memos taken anywhere, with the screen and battle state, gathered on the home screen to copy in one go -----
   // ----- patch log: what changed in each mission, shown only in dev mode so a playtest can check it -----
-  const PATCH_LATEST = 'v107';
+  const PATCH_LATEST = 'v108';
   const PATCH_LOG = {
     ea1: [['v103', ['연환선 36→52, 조조 본영 60→90 (불 없이 밀면 비싸게)']]],
     ea2: [['v103', ['강 어귀에 좁은 물목: 30명 넘는 함대는 강을 못 거슬러 오름', '기슭 진영 20→28, 포위 진영 36→50', '적 한 단계 강하게, 중립 섬 병력 2배']]],
@@ -5200,7 +5320,10 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   const patchText = id => { const p = patchLast(id); return p ? `${p[0]} 패치 · ${p[1].join(' · ')}` : ''; };
   for(const id of ['ea7','ea9','ea10','mx1','mx9'])
     (PATCH_LOG[id] ||= []).push(['v106',['협공 방향과 보너스 표시, 임무 목표 달성 강조']]);
-  const BUILD = 'v107', DEV_VER = BUILD;
+  for(const id of ['mr1','mr3'])
+    (PATCH_LOG[id] ||= []).push(['v108',['전 거점 점령 후 적이 전멸하면 격파 수가 부족해도 승리']]);
+  PATCH_LOG.mr2.push(['v108',['나포 성공 시 전용 효과음 재생']]);
+  const BUILD = 'v108', DEV_VER = BUILD;
   // experimental rules (v102): switched per device from Settings, and only while dev mode is on, so other players never get them
   const EXP_NAME = { pin: '협공', mom: '기세', hold: '버티기', pack: '과밀', raid: '빈집', big: '감속', slow: '0.85배' };
   let EXP = store.get('exp', {});
@@ -5349,12 +5472,12 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   });
   $('musBtn').addEventListener('click', gesture(() => { musOn = !musOn; store.set('mus', musOn); paintSnd(); }));
   $('musVol').addEventListener('input', e => { musVol = +e.target.value; store.set('musVol', musVol); $('musVolT').textContent = musVol; unlock(); setVolumes(); });
-  $('sfxVol').addEventListener('input', e => { sfxVol = +e.target.value; store.set('sfxVol', sfxVol); $('sfxVolT').textContent = sfxVol; unlock(); setVolumes(); });
+  $('sfxVol').addEventListener('input', e => { sfxVol = +e.target.value; store.set('sfxVol', sfxVol); $('sfxVolT').textContent = sfxVol; $('sndTest').disabled=!sndOn||!sfxVol; unlock(); setVolumes(); });
   $('sfxVol').addEventListener('change', gesture(() => sound('pick')));
   $('hapBtn').addEventListener('click', gesture(() => { hapOn = !hapOn; store.set('hap', hapOn); paintHap(); haptic('pick'); }));
   $('hapTest').addEventListener('click', gesture(() => { const was = hapOn; hapOn = true; lastHap = 0; haptic('capture'); hapOn = was; }));
   $('sndBtn').addEventListener('click', gesture(() => { sndOn = !sndOn; store.set('snd', sndOn); paintSnd(); sound('pick'); }));
-  $('sndTest').addEventListener('click', gesture(() => { const was = sndOn; sndOn = true; setTimeout(() => { sound('capture'); sndOn = was; }, 60); }));
+  $('sndTest').addEventListener('click',gesture(()=>sound('harborHit')));
 
 
   function newTeam(race, D, idle = 0) {
@@ -8931,7 +9054,16 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     }
     if (g.type === 'tow') win = !!gst.towed;
     if (g.type === 'own') win = nodes.filter(n => n.owner === 1).length >= g.n;
-    else if (g.type === 'capture') win = (!g.first || gst.firstDone) && g.tags.every(t => tagNode(t) && tagNode(t).owner === 1) && (!g.loot || (gst.loot || 0) >= g.loot);
+    else if (g.type === 'capture') {
+      // Salamis and Syracuse have no independent reinforcements. Once every
+      // node is held and no enemy is left, the kill counter cannot advance.
+      const exhausted = g.first?.stat === 'kills' && !gst.firstDone
+        && (mission.id === 'mr1' || mission.id === 'mr3')
+        && conquestDone() && !teams.some(o => o !== 1 && alive(o));
+      win = (!g.first || gst.firstDone || exhausted)
+        && g.tags.every(t => tagNode(t) && tagNode(t).owner === 1)
+        && (!g.loot || (gst.loot || 0) >= g.loot);
+    }
     else if (g.type === 'conquer') win = !teams.some(o => o !== 1 && P[o].alive) || tot.share[1] >= 0.8;
     else if (g.type === 'wipe') win = !teams.some(o => o !== 1 && alive(o));
     else if (g.type === 'survive') win = clock >= g.secs;
@@ -9218,10 +9350,16 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   function renderSheet() {
     const sh = $('sheet'); sh.innerHTML = '';
     if (gs.sel === null) {
-      sh.append(el('h2', null, '지역을 고르세요'), el('p', 'sheet-note', '세계를 돌려 보거나 아래에서 고르세요. 지역의 임무를 모두 깨면 다음 지역이 열려요.'));
+      sh.append(el('h2', null, '원정 항로'), el('p', 'sheet-note', '한 바다의 임무를 모두 마치면 다음 항로가 열려요.'));
       REGIONS.forEach((r, i) => {
         const st = regionState(i), b = el('button', 'rrow ' + st); b.type = 'button';
-        const dot = el('i'); const nm = el('span', null, r.name);
+        const dot = el('i',null,String(i+1).padStart(2,'0'));
+        const nm = el('span', null, r.name);
+        if (st==='open'||st==='done') {
+          const next=r.missions.find(m=>!prog[m.id]);
+          nm.append(el('span','seaNext',next ? '다음 · '+next.name : '모든 임무 완수'));
+          b.style.setProperty('--mapped',100*r.missions.filter(m=>prog[m.id]).length/r.missions.length+'%');
+        }
         const right = el('small', null, st === 'soon' ? '준비 중' : st === 'locked' ? '잠김' : `★ ${regionStars(r)}/${r.missions.length * 3}`);
         b.append(dot, nm, right); b.addEventListener('click', () => selectRegion(i)); sh.append(b);
       });
@@ -9241,7 +9379,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       const open = st !== 'locked' && missionOpen(r, j), stars = prog[m.id] || 0;
       const b = el('button', 'mrow' + (stars ? ' done' : '')); b.type = 'button'; b.disabled = !open;
       const no = el('span', 'no', String(j + 1));
-      const nm = el('span', 'nm'); nm.append(el('b', null, m.name), el('span', null, `${m.place} · ${goalBrief(m)}`));
+      const nm = el('span', 'nm'); nm.append(el('b', null, m.name), el('span', null, r===TRAINING ? goalBrief(m) : m.place+' · '+goalBrief(m)));
       const right = el('span', 'stars'); if (open) right.innerHTML = starHtml(stars); else right.textContent = '잠김';
       b.append(no, nm, right);
       b.addEventListener('click', gesture(() => { feel('tick'); showBrief(m); }));
@@ -9293,6 +9431,11 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     const j = r.missions.findIndex((m, jj) => missionOpen(r, jj) && !prog[m.id]), m = r.missions[j >= 0 ? j : r.missions.length - 1];
     const at = m && m.at || [(C.box[0] + C.box[1]) / 2, (C.box[2] + C.box[3]) / 2];
     chart.lon = at[0]; chart.lat = at[1];
+    // Keep the opening route in view without moving its first flag offscreen.
+    if(j===0 && r.missions[1]?.at){
+      const delta=r.missions[1].at[0]-at[0], limit=v.w*.37/chart.k/chart.cos;
+      chart.lon+=Math.max(-limit,Math.min(limit,delta*.5));
+    }
   }
   function chartClamp() {
     const C = CHARTS[chartKey(chart.r)], v = chartView();
@@ -9308,20 +9451,28 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     $('sheet').hidden = true; globe.hidden = true; $('chartTop').hidden = false; $('chartSheet').hidden = false; chartCv.hidden = false;
     document.querySelector('#camp .camp-top').hidden = true;
     chartCv.classList.remove('on'); if (fade) requestAnimationFrame(() => chartCv.classList.add('on')); else chartCv.classList.add('on');
+    $('chartSheet').style.removeProperty('--csh'); $('csHandle').querySelector('span').textContent='끌어서 펼치기';
     $('chartName').textContent = r.name; $('chartStars').textContent = `★ ${regionStars(r)}/${r.missions.length * 3}`;
     $('chartStory').hidden = !STORY[r.id];
+    chart.spy=false; chart.lpA=0; chart.lpHit=null;
+    $('spyToggle').setAttribute('aria-pressed','false');
     buildChartList(r);
-    requestAnimationFrame(() => { chartFit(); chartClamp(); lensLayout(); scrollToCard(chart.focus, false); lensPaint(); });
+    requestAnimationFrame(() => { chartFit(); chartClamp(); lensLayout(); scrollToCard(chart.focus, false); });
     chartFit(); chartClamp();
   }
+  $('spyToggle').onclick=()=>{
+    chart.spy=!chart.spy;
+    $('spyToggle').setAttribute('aria-pressed',chart.spy);
+    if(!chart.spy)chart.lpHit=null;
+  };
   function buildChartList(r) {
-    const box = $('chartList'); box.innerHTML = ''; box.append(el('div', 'pad'));   // pads let the first and last card reach the middle
+    const box = $('chartList'); box.innerHTML = ''; box.append(el('div', 'pad'));
     let nextJ = r.missions.findIndex((m, j) => missionOpen(r, j) && !prog[m.id]); if (nextJ < 0) nextJ = r.missions.length - 1;
     chart.focus = nextJ; chart.cards = [];
     r.missions.forEach((m, j) => {
       const open = missionOpen(r, j), stars = prog[m.id] || 0;
       const b = el('button', 'mrow' + (stars ? ' done' : '')); b.type = 'button'; b.disabled = !open; b.dataset.j = j;
-      const nm = el('span', 'nm'); nm.append(el('b', null, m.name), el('span', null, `${m.place} · ${goalBrief(m)}`));
+      const nm = el('span', 'nm'); nm.append(el('b', null, m.name), el('span', null, r===TRAINING ? goalBrief(m) : m.place+' · '+goalBrief(m)));
       const right = el('span', 'stars'); if (open) right.innerHTML = starHtml(stars); else right.textContent = '잠김';
       b.append(el('span', 'no', String(j + 1)), nm, right);
       b.addEventListener('click', gesture(() => { feel('tick'); chart.focus = j; markCard(); showBrief(m); }));
@@ -9334,23 +9485,9 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   function lensLayout() {
     const box = $('chartList'); if (!box || !chart.cards) return;
     const h = box.clientHeight; if (!h) return;
-    const ch = (chart.cards[0] && chart.cards[0].offsetHeight) || 56, padH = Math.max(0, h / 2 - ch / 2);
-    box.querySelectorAll('.pad').forEach(p => { if (Math.abs(p.offsetHeight - padH) > 1) p.style.height = padH + 'px'; });
-    lensPaint();
+    box.firstElementChild.style.height='0px';
+    box.lastElementChild.style.height=Math.max(0,h-(chart.cards.at(-1)?.offsetHeight||62))+'px';
   }
-  function lensPaint() {
-    const box = $('chartList'); if (!box || !chart.cards) return;
-    const h = box.clientHeight, mid = box.scrollTop + h / 2, R = Math.max(80, h / 2);
-    for (const c of chart.cards) {
-      const d = Math.max(-1.25, Math.min(1.25, (c.offsetTop + c.offsetHeight / 2 - mid) / R)), a = Math.abs(d);
-      const sc = 1.05 - 0.3 * d * d, ty = -d * a * 14, rx = -d * 30, bl = a > 0.5 ? (a - 0.5) * 2.6 : 0;
-      c.style.transform = `perspective(520px) translateY(${ty.toFixed(1)}px) rotateX(${rx.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
-      c.style.filter = bl > 0.05 ? `blur(${bl.toFixed(2)}px)` : '';
-      c.style.opacity = (1 - 0.42 * Math.min(1, d * d)).toFixed(2);
-    }
-  }
-  let lensRaf = 0;
-  $('chartList').addEventListener('scroll', () => { if (!lensRaf) lensRaf = requestAnimationFrame(() => { lensRaf = 0; lensPaint(); }); }, { passive: true });
   // pull the sheet up for a bigger lens, down for more map; the map refits around the chosen mission
   { const hd = $('csHandle'), sh = $('chartSheet'); let dr = null;
     const refit = () => { const m = chart.r && chart.r.missions[chart.focus]; const k0 = chart.k / (chart.kMin || chart.k); chartFit(); chart.k = chart.kMin * Math.max(1, k0); if (m && m.at) { chart.lon = m.at[0]; chart.lat = m.at[1]; } chartClamp(); lensLayout(); scrollToCard(chart.focus, false); };
@@ -9364,17 +9501,20 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
     window.addEventListener('resize', () => { if (chart.open) requestAnimationFrame(lensLayout); });
   }
-  function markCard() { (chart.cards || []).forEach((c, j) => c.classList.toggle('focus', j === chart.focus)); }
+  function markCard() {
+    $('legCount').textContent='임무 '+(chart.focus+1)+' / '+chart.cards.length;
+    (chart.cards || []).forEach((c, j) => c.classList.toggle('focus', j === chart.focus)); }
   function scrollToCard(j, smooth = true) {
     const c = chart.cards && chart.cards[j], box = $('chartList'); if (!c) return;
     chart.quietScroll = time + 0.8;   // the list moved by itself: don't let that move the map back
-    box.scrollTo({ top: c.offsetTop - box.clientHeight / 2 + c.offsetHeight / 2, behavior: smooth ? 'smooth' : 'auto' });
+    box.scrollTo({ top: c.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
   }
-  // scrolling the cards lights up the centred mission's flag and glides the map to it
+  // scrolling the cards lights up the top mission's flag and glides the map to it
+  for(const ev of ['pointerdown','wheel','keydown'])$('chartList').addEventListener(ev,()=>{chart.quietScroll=0},{passive:true});
   $('chartList').addEventListener('scroll', () => {
     if (!chart.open || time < (chart.quietScroll || 0)) return;
-    const box = $('chartList'), mid = box.scrollTop + box.clientHeight / 2; let best = -1, bd = 1e9;
-    (chart.cards || []).forEach((c, j) => { const d = Math.abs(c.offsetTop + c.offsetHeight / 2 - mid); if (d < bd) { bd = d; best = j; } });
+    const box = $('chartList'), mid = box.scrollTop; let best = -1, bd = 1e9;
+    (chart.cards || []).forEach((c, j) => { const d = Math.abs(c.offsetTop - mid); if (d < bd) { bd = d; best = j; } });
     if (best >= 0 && best !== chart.focus) { chart.focus = best; markCard(); const m = chart.r.missions[best]; if (m.at) chart.glide = { lon: m.at[0], lat: m.at[1] }; }
   }, { passive: true });
   function closeChart() {
@@ -9502,16 +9642,18 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     g.font = '700 9px system-ui'; g.textAlign = 'center'; g.fillText('N', cx, cy - 23);
     // spyglass: the chosen mission's real battle map, seen through a brass lens above its flag (tap it to open the briefing)
     chart.lpHit = null;
-    { const fp = P.find(p => p.j === chart.focus), fm = fp && fp.m, busy = !!(chart.drag && chart.drag.moved) || !!chart.pinch || !!chart.glide;
+    if(chart.spy){ const fp = P.find(p => p.j === chart.focus), fm = fp && fp.m, busy = !!(chart.drag && chart.drag.moved) || !!chart.pinch || !!chart.glide;
       chart.lpA = Math.max(0, Math.min(1, (chart.lpA || 0) + (busy || !fp ? -0.12 : 0.07)));
       if (fp && !busy && !thumbCache[fm.id] && !chart.thumbWait) { chart.thumbWait = true; setTimeout(() => { try { missionThumb(fm); } catch (e) { thumbCache[fm.id] = 'x'; } chart.thumbWait = false; }, 30); }
       const th = fm && thumbCache[fm.id];
       if (fp && th && th !== 'x' && chart.lpA > 0.02) {
-        const a = chart.lpA, R = Math.min(104, Math.max(72, (v.h - v.top - v.bot) * 0.24)) * (0.9 + 0.1 * a);
-        const room = fp.y - v.top - 2 * R - 34, x = Math.max(R + 10, Math.min(v.w - R - 10, fp.x));
-        const y = room > 4 ? fp.y - R - 30 : Math.min(v.h - v.bot - R - 36, fp.y + R + 30), up = room > 4;
+        const a = chart.lpA, R = Math.min(104, Math.max(38, (v.h - v.top - v.bot) * 0.24)) * (0.9 + 0.1 * a);
+        const room = fp.y - v.top - 2 * R - 34;
+        const side = room<=4 && fp.y + 2*R + 58 > v.h-v.bot;
+        const x = Math.max(R+10,Math.min(v.w-R-10,fp.x+(side?(fp.x<v.w/2?1:-1)*(R+46):0)));
+        const y = side ? Math.max(v.top+R,Math.min(v.h-v.bot-R-26,fp.y)) : room > 4 ? fp.y - R - 30 : Math.min(v.h - v.bot - R - 36, fp.y + R + 30), up = room > 4;
         g.save(); g.globalAlpha = a;
-        g.strokeStyle = '#8a6526'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + (fp.x - x) * 0.25, up ? y + R : y - R); g.lineTo(fp.x, up ? fp.y - 17 : fp.y + 17); g.stroke();
+        g.strokeStyle = '#8a6526'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(fp.x+(side?Math.sign(x-fp.x)*17:0), side?fp.y:up ? fp.y - 17 : fp.y + 17); g.stroke();
         g.save(); g.beginPath(); g.arc(x, y, R, 0, 6.283); g.clip();
         g.fillStyle = '#132a3a'; g.fillRect(x - R, y - R, 2 * R, 2 * R);
         const k = (2 * R) / Math.max(th.ww * 0.95, th.wh * 0.72); g.drawImage(th.cv, x - th.ww * k / 2, y - th.wh * k / 2, th.ww * k, th.wh * k);
@@ -9596,7 +9738,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     const r = regionOf(m);
     if (!introSeen[r.id] && STORY[r.id]) return showIntro(r, () => { showCamp(r.id); showBrief(m); });
     $('bEyebrow').textContent = `${r.name} · ${m.place}`;
-    $('bTitle').textContent = m.name; $('bText').textContent = m.brief; $('bGoal').textContent = goalBrief(m);
+    $('bTitle').textContent = m.name; $('bText').textContent = m.brief; $('bGoal').textContent = goalBrief(m) + (['mr1','mr3'].includes(m.id) ? ' · 모든 거점을 장악하고 남은 적을 전멸시켜도 승리합니다.' : '');
     $('bLearn').hidden = !m.learn; if (m.learn) { const ul = $('bLearnList'); ul.innerHTML = ''; m.learn.forEach(t => ul.append(el('li', null, t))); }
     { const pl = devOn && patchLast(m.id); $('bPatch').hidden = !pl; if (pl) { $('bPatchHead').textContent = `개발 · ${pl[0]} 패치에서 바뀐 것`; const ul = $('bPatchList'); ul.innerHTML = ''; pl[1].forEach(t => ul.append(el('li', null, t))); } }
     $('bTod').hidden = !m.tod; if (m.tod) $('bTod').innerHTML = `<b>${TOD_LABEL[m.tod].replace(/^\S+\s/, '')}</b> ${m.todNote||''}`;
@@ -10037,24 +10179,36 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       }
     } else {
       const ang = -0.3, ca = Math.cos(ang), sa = Math.sin(ang), px = w * 0.6 + Math.sin(t * 0.8) * 3, py = h * 0.5;
-      g.save(); g.translate(px, py); g.scale(1.45, 1.45); g.translate(-px, -py);
+      g.save(); g.translate(px, py); const scale=previewSize<=10?2.8:previewSize<=50?2:1.48; g.scale(scale,scale); g.translate(-px, -py);
       if (!fleetTrail(g, id, px - ca * 10, py - sa * 10, ca, sa, t, 0.4)) { const tr = g.createLinearGradient(px, py, px - ca * 40, py - sa * 40); tr.addColorStop(0, '#ffb54766'); tr.addColorStop(1, '#ffb54700'); g.strokeStyle = tr; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py); g.lineTo(px - ca * 40, py - sa * 40); g.stroke(); }
-      movingFleet(g,{x:px,y:py}, ang, 150, (RACES[raceIx] || RACES[0]).id, '#ffb547', id === 'default' ? null : id, t,{owner:1,seed:0});
+      movingFleet(g,{x:px,y:py}, ang, previewSize, (RACES[raceIx] || RACES[0]).id, '#ffb547', id === 'default' ? null : id, t,{owner:1,seed:0});
       g.restore();
     }
   }
-  let pvLast = 0;
+  let pvLast = 0, previewSize=150, previewFrame=0;
+  function syncSizes(){
+    for(const b of $('fleetSizes').querySelectorAll('button'))
+      b.setAttribute('aria-pressed', +b.dataset.size===previewSize);
+  }
+  $('fleetSizes').onclick=e=>{
+    if(!e.target.dataset.size)return;
+    previewSize=+e.target.dataset.size; syncSizes();
+    for(const c of $('shopGrid').querySelectorAll('.preview'))paintPreview(c,time,0);
+  };
   function previewLoop(ts) {
     if ($('shop').hidden) return;
     const dt = pvLast ? Math.min(0.05, (ts - pvLast) / 1000) : 0; pvLast = ts;
-    document.querySelectorAll('#shopGrid canvas.preview').forEach(c => { if (c._pv) paintPreview(c, ts / 1000, dt); });
-    requestAnimationFrame(previewLoop);
+    document.querySelectorAll('#shopGrid canvas.preview').forEach(c => { const rect=c.getBoundingClientRect();
+      if(c._pv && rect.bottom>0 && rect.top<innerHeight && (!quietMotion.matches||c._pv.until>ts))
+        paintPreview(c,ts/1000,dt); });
+    previewFrame=requestAnimationFrame(previewLoop);
   }
 
   // ----- collection screen -----
   let shopTab = 0;
-  function showShop() { hideAll(); toMenuState(); $('shop').hidden = false; renderShop(); pvLast = 0; requestAnimationFrame(previewLoop); }
+  function showShop() { hideAll(); toMenuState(); $('shop').hidden = false; renderShop(); cancelAnimationFrame(previewFrame); pvLast = 0; previewFrame=requestAnimationFrame(previewLoop); }
   function renderShop() {
+    $('sampleStatus').textContent=''; $('fleetSizes').hidden=shopTab!==1; syncSizes();
     $('shopPearls').textContent = `진주 ${meta.pearls}`;
     document.querySelectorAll('#shopTabs button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === shopTab));
     const grid = $('shopGrid'); grid.innerHTML = '';
@@ -10077,8 +10231,19 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       const card = el('div', 'item' + (on ? ' on' : '') + (it.tier === 3 ? ' legend' : '')); card.style.setProperty('--tier', tier.c);
       const badge = el('span', 'tier', tier.n);
       const pv = previewCanvas(kind, it.id);
-      if (kind !== 'base') { pv.title = '눌러서 소리 듣기'; pv.style.cursor = 'pointer'; pv.addEventListener('click', gesture(() => { if (kind === 'fleet') sound('send', { amt: 150, skin: it.id === 'default' ? null : it.id }); else { sound('capture', { cap: it.id }); pv._pv.next = 0; } })); }
-      card.append(pv, badge, el('b', null, it.name), el('p', 'item-desc', it.desc + (kind !== 'base' ? ' · 🔊 눌러서 듣기' : '')));
+      const media=el('div','sample');media.append(pv,badge);
+      if(kind!=='base'){
+        const play=el('button','listen',kind==='cap'?'▷ 재생':'▷ 소리');
+        play.type='button'; play.setAttribute('aria-label',it.name+' 효과 시연');
+        const demo=gesture(()=>{
+          if(kind==='cap'){pv._pv.next=0;pv._pv.until=performance.now()+1800}
+          if(!sndOn || !sfxVol){$('sampleStatus').textContent='효과음이 꺼져 있어요. 설정에서 켤 수 있어요.';return}
+          if(kind==='fleet')sound('send',{amt:previewSize,skin:it.id==='default'?null:it.id});
+          else sound('capture',{cap:it.id});
+        });
+        play.onclick=demo;pv.onclick=demo;pv.style.cursor='pointer';media.append(play);
+      }
+      card.append(media,el('b',null,it.name),el('p','item-desc',it.desc));
       const b = el('button', 'buy'); b.type = 'button';
       if (on) { b.textContent = '장착 중'; b.disabled = true; }
       else if (have) b.textContent = '장착';
@@ -10094,6 +10259,18 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   document.querySelectorAll('#shopTabs button').forEach(b => b.addEventListener('click', gesture(() => { shopTab = +b.dataset.v; feel('tick'); renderShop(); })));
   $('shopBack').addEventListener('click', () => showHome());
 
+  function filterAch(kind){
+    for(const b of $('achFilter').children)b.setAttribute('aria-pressed',b.dataset.kind===kind);
+    let count=0;
+    for(const row of $('achList').children){
+      row.hidden=kind!=='all' && row.classList.contains('done')!==(kind==='done');
+      if(!row.hidden)count++;
+    }
+    $('achEmpty').hidden=!!count;
+    $('achEmpty').textContent=kind==='todo'?'모든 업적을 달성했어요.':'아직 달성한 업적이 없어요.';
+    $('achOv').scrollTop=0;
+  }
+  $('achFilter').onclick=e=>{if(e.target.dataset.kind)filterAch(e.target.dataset.kind)};
   function showAch() {
     hideAll(); toMenuState(); $('achOv').hidden = false;
     achCheck('menu');
@@ -10106,6 +10283,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       const body = el('div'); body.append(el('b', null, a.name), el('span', null, a.desc + (a.unlock ? ` · ${RACES.find(r => r.id === a.unlock).name} 해금` : '')));
       li.append(mark, body, el('small', null, `+${a.r}`)); list.append(li);
     }
+    filterAch('all');
   }
   $('achBack').addEventListener('click', () => showHome());
   $('shopBtn').addEventListener('click', gesture(showShop));

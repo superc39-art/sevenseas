@@ -1,5 +1,5 @@
-// v107 · network first, with an offline copy of the game in this scope
-const C = 'seven-seas-v107';
+// v108 · network first, with an offline copy of the game in this scope
+const C = 'seven-seas-v108';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const scope = self.registration.scope;
 const assets = new Set(FILES.map(file => new URL(file, scope).href));
