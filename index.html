@@ -244,20 +244,21 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
 .cs-handle i { width: 44px; height: 5px; border-radius: 3px; background: #5a6b78; }
 .cs-handle span { font-size: 12px; color: var(--mist); }
 /* the spyglass lens: a brass-rimmed glass the mission cards roll through; the middle card is magnified, the outer ones bend away */
-.lens { position: relative; flex: 1; min-height: 0; border-radius: 22px; overflow: hidden; width: 100%; max-width: 560px; margin: 0 auto;
-  background: radial-gradient(120% 70% at 50% 50%, #142634 0%, #0c1822 70%, #070f16 100%);
-  box-shadow: inset 0 0 0 3px #b8893c, inset 0 0 0 5px #6b4b1c, inset 0 0 0 6px rgba(227,189,109,.33); }
-.lens-glass { position: absolute; inset: 0; pointer-events: none; border-radius: 22px; z-index: 2;
-  background: linear-gradient(180deg, rgba(0,0,0,.62) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 80%, rgba(0,0,0,.62) 100%), linear-gradient(115deg, rgba(255,255,255,0) 32%, rgba(255,255,255,.07) 38%, rgba(255,255,255,0) 44%);
-  box-shadow: inset 0 0 0 3px #b8893c, inset 0 0 0 5px #6b4b1c, inset 0 0 0 6px rgba(227,189,109,.33), inset 0 0 34px 10px rgba(0,0,0,.7), inset 3px 0 4px rgba(255,107,107,.12), inset -3px 0 4px rgba(107,200,255,.12); }
-.chart-list { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none;
-  display: grid; gap: 6px; align-content: start; padding: 0 16px; box-sizing: border-box; }
-.chart-list::-webkit-scrollbar { display: none; }
-.chart-list .mrow { will-change: transform; transform-origin: 50% 50%; }
-.chart-list .mrow .nm span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chart-list .mrow { scroll-snap-align: center; background: rgba(8,21,31,.88); min-height: 54px; }
-.chart-list .mrow.focus { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
-.chart-list .pad { height: 62px; scroll-snap-align: none; }
+/* The snap targets stay flat while the buttons turn under the glass. */
+.lens {position:relative;flex:1;min-height:0;overflow:hidden;max-width:560px;width:100%;margin:auto;
+ border-radius:18px;background:radial-gradient(ellipse at center,#172e39,#08151f 76%);isolation:isolate}
+.lens-glass{position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2;
+ background:linear-gradient(#030b14aa,transparent 17%,transparent 83%,#030b14aa);
+ box-shadow:inset 0 0 0 1px #e6bc77,inset 0 0 0 3px #795627,inset 0 0 0 4px #f4bf6a66,inset 0 0 21px #02080f}
+.lens-glass:before,.lens-glass:after{content:"";position:absolute;top:50%;transform:translateY(-50%);
+ border:5px solid transparent;border-left:7px solid #f3c678;left:3px}
+.lens-glass:after{left:auto;right:3px;transform:translateY(-50%) rotate(180deg)}
+.chart-list{--step:68px;position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+ overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;overflow-anchor:none}
+.chart-list::-webkit-scrollbar{display:none}
+.chart-list .pad{height:max(0px,calc((100% - var(--step))/2))}
+.chart-slot{height:var(--step);scroll-snap-align:center;display:grid;align-items:center;padding:0 12px}
+.chart-list .mrow .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .camp-top b { font-family: var(--f-display); font-weight: 400; font-size: 22px; color: var(--amber); }
 .camp-top span { margin-left: auto; font-size: 13px; color: var(--mist); font-variant-numeric: tabular-nums; }
 .sheet {
@@ -573,7 +574,7 @@ summary { cursor: pointer; font-size: 14px; color: var(--foam); }
 :root{
  --chart-font:Voyage,"Noto Serif CJK KR","AppleMyungjo",serif;
  --paper:#fff1cf;--brass:#efbf70;--harbour:#050d16;--ink:#0a202e;
- --rule:#304755;--dim:#afc4ce;--stamp:#ab4430;--action:#f3bf69;
+ --rule:#304755;--dim:#afc4ce;--action:#f3bf69;
  --deep-shade:#06131bea;--night:#071723;--line-light:#526874;
 }
 html,body{overflow-x:clip}
@@ -586,7 +587,6 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
 #home .title{display:flex;align-items:center;justify-content:center;gap:.23em;
  font:700 clamp(32px,10vw,56px)/1.24 var(--chart-font);letter-spacing:-.035em;
  margin:0;color:var(--paper);min-width:0;overflow-wrap:break-word}
-.seal{width:.63em;height:.67em;background:var(--stamp);color:var(--paper);padding:1px;transform:rotate(-4deg);border-radius:2px}
 #home .tagline{margin:10px 0 0;color:var(--dim);font-size:14px}
 #home .home-body{padding:clamp(16px,3dvh,30px) 20px max(16px,env(safe-area-inset-bottom));gap:0}
 #home .btn{display:flex;align-items:center;gap:14px;padding:13px 12px;border:none;
@@ -730,18 +730,18 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
 #csHandle{height:44px}
 #spyToggle{border:0;background:none;font:inherit;min-height:44px;color:var(--dim);cursor:pointer}
 #spyToggle[aria-pressed=true]{color:var(--brass);text-decoration:underline;text-underline-offset:4px}
-#chartSheet .lens{border-radius:0;box-shadow:none;background:none;border-top:1px solid var(--rule)}
-.lens-glass{display:none}
-#chartList{padding:0;gap:0}
-#chartList .mrow{scroll-snap-align:start;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;min-height:62px;box-shadow:none;will-change:auto;grid-template-columns:28px minmax(0,1fr) auto;padding:7px 8px}
-#chartList .mrow.focus{background:#142836;box-shadow:inset 3px 0 var(--brass)}
-#chartList .mrow:disabled{opacity:.76}
+#chartList .mrow{height:calc(var(--step) - 6px);border:1px solid transparent;background:none;
+ border-bottom-color:var(--rule);grid-template-columns:28px minmax(0,1fr) auto;gap:7px;padding:4px 8px}
+#chartList .mrow.focus{background:#16313f;border-color:#d9af6d}
+#chartList .mrow:disabled{opacity:.9}
 #chartList .mrow:not(.done) .no{color:var(--dim);background:none}
 #chartList .mrow.focus .no{color:var(--ink);background:var(--brass)}
-#chartList .nm b{color:var(--paper);font-size:16px}
+#chartList .nm b{color:var(--paper);font-size:17px;line-height:1.2;word-break:keep-all}
 #chartList .nm span{color:var(--dim);font-size:13px}
 #chartList .mrow:disabled .stars{color:var(--dim)}
-@media(max-height:460px){#chartSheet{height:var(--csh,42dvh)}#chartList .mrow{min-height:54px}}
+@media(max-width:360px){#chartList .mrow{gap:4px;padding-inline:5px}#chartList .nm b{font-size:16px}}
+@media(max-height:650px){#chartList{--step:58px}}
+@media(max-height:460px){#chartSheet{height:var(--csh,46dvh)}#chartList{--step:54px}}
 /* Collection and settings */
 :is(#shop,#achOv,#setOv,#trainAsk){background:var(--harbour);backdrop-filter:none;justify-content:flex-start;padding-top:max(8px,env(safe-area-inset-top))}
 #trainAsk{justify-content:safe center}
@@ -843,7 +843,7 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
         <canvas id="heroCv" aria-hidden="true"></canvas>
         <div class="scene-pick" id="scenePick" aria-label="배경 지역"></div>
         <div class="hero-text">
-          <h1 class="title">일곱 바다 쟁탈전<svg aria-hidden="true" class="seal" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20q6 0 9-7c3-7 11-7 13-1-3-2-6-1-7 2 1-1 3-1 4 0-4 0-4 6-10 7M4 25q5-1 8-5M6 15l4-6 2 4M17 23q3-1 5-5 2 3 6 3M21 26l3-2 3 1"/></svg></h1>
+          <h1 class="title">일곱 바다 쟁탈전</h1>
           <p class="tagline">섬을 잇고, 바다를 가르고, 성을 무너뜨려라.</p>
         </div>
       </div>
@@ -864,7 +864,7 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
       <div class="panel">
         <p class="eyebrow">처음 출항하나요?</p>
         <h1>기초 훈련부터</h1>
-        <p class="lead">보내기와 점령, 거점의 종류, 육지와 바다, 요새, 보급선을 다섯 판으로 익혀요. 훈련을 마치면 원정의 바다가 열려요.</p>
+        <p class="lead">보내기와 점령, 거점의 종류, 육지와 바다, 요새, 보급선을 다섯 판으로 익혀요. 바로 원정을 시작해도 돼요.</p>
         <button class="btn" id="trainGo" type="button">기초 훈련 시작</button>
         <button class="btn alt" id="trainSkip" type="button">원정 지도 먼저 보기</button>
       </div>
@@ -1186,7 +1186,7 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
   // ---------- haptics ----------
   const canVibrate = typeof navigator.vibrate === 'function';
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const PAT = { pincer:[13,35,23], ach: [20, 40, 20, 40, 60], pick: 8, tick: 6, send: 14, upg: [14, 40, 22], capture: [18, 50, 30], lost: [70, 40, 70], clash: 10, win: [30, 60, 30, 60, 120], lose: [260], skill: [10, 30, 10, 30, 24], deny: 30 };
+  const PAT = { pincer:[13,35,23], ach: [20, 40, 20, 40, 60], pick: 8, tick: 6, dial: 5, send: 14, upg: [14, 40, 22], capture: [18, 50, 30], lost: [70, 40, 70], clash: 10, win: [30, 60, 30, 60, 120], lose: [260], skill: [10, 30, 10, 30, 24], deny: 30 };
   let inGesture = false, lastHap = 0;
   function haptic(kind) {
     if (!hapOn) return;
@@ -1276,6 +1276,10 @@ button:focus-visible,summary:focus-visible{outline-offset:-3px;outline-color:var
       tone(784,t+.09,.24,{vol:.048});
     },
     pick:    t => tone(620 * jit(), t, 0.09, { type: 'triangle', vol: 0.12 }),
+    dial: t => {
+      tone(880,t,.029,{type:'triangle',vol:.043,to:510,attack:.002});
+      tone(1760,t+.008,.022,{vol:.019,to:1320,attack:.002});
+    },
     tick:    t => tone(1150 * jit(), t, 0.045, { type: 'triangle', vol: 0.06 }),
     send:    (t, a = {}) => { const fx = a.skin && FLEET_SND[a.skin]; launchBase(t, a.amt || 10, !fx); if (fx) fx(t + 0.02); },
     capture: (t, a = {}) => {
@@ -5253,7 +5257,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   $('pSet').addEventListener('click', gesture(() => { feel('tick'); showSettings(); }));
   // ----- dev mode: memos taken anywhere, with the screen and battle state, gathered on the home screen to copy in one go -----
   // ----- patch log: what changed in each mission, shown only in dev mode so a playtest can check it -----
-  const PATCH_LATEST = 'v108';
+  const PATCH_LATEST = 'v110';
   const PATCH_LOG = {
     ea1: [['v103', ['연환선 36→52, 조조 본영 60→90 (불 없이 밀면 비싸게)']]],
     ea2: [['v103', ['강 어귀에 좁은 물목: 30명 넘는 함대는 강을 못 거슬러 오름', '기슭 진영 20→28, 포위 진영 36→50', '적 한 단계 강하게, 중립 섬 병력 2배']]],
@@ -5323,7 +5327,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   for(const id of ['mr1','mr3'])
     (PATCH_LOG[id] ||= []).push(['v108',['전 거점 점령 후 적이 전멸하면 격파 수가 부족해도 승리']]);
   PATCH_LOG.mr2.push(['v108',['나포 성공 시 전용 효과음 재생']]);
-  const BUILD = 'v108', DEV_VER = BUILD;
+  for (const id of ['nxv','nx6']) (PATCH_LOG[id] ||= []).push(['v110',['일반 임무 5개를 마치면 바사 호와 얼어붙은 해협을 함께 선택할 수 있어요']]);
+  const BUILD = 'v110', DEV_VER = BUILD;
   // experimental rules (v102): switched per device from Settings, and only while dev mode is on, so other players never get them
   const EXP_NAME = { pin: '협공', mom: '기세', hold: '버티기', pack: '과밀', raid: '빈집', big: '감속', slow: '0.85배' };
   let EXP = store.get('exp', {});
@@ -5375,7 +5380,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       li.append(d, x); ul.append(li);
     });
     const latest = Object.entries(PATCH_LOG).filter(([, p]) => p[p.length - 1][0] === PATCH_LATEST).map(([id]) => { const m = REGIONS.flatMap(r => r.missions || []).find(x => x.id === id); return m ? m.name : id; });
-    $('memoPatchNote').textContent = latest.length ? `${PATCH_LATEST} 패치에서 바뀐 미션: ${latest.join(', ')}` : 'v107 · 항해 메뉴와 출전 안내, 전투 결과 개선';
+    $('memoPatchNote').textContent = BUILD + ' · 원정 지도와 기록 가져오기 개선' + (latest.length ? ' / 항로 변경 · '+latest.join(', ') : '');
     const nNew = memoNew().length, nSent = memos.length - nNew;
     $('memoListNote').textContent = memos.length ? `새 메모 ${nNew}개 · 전달한 메모 ${nSent}개. 복사하면 그 메모들은 '전달함'으로 표시돼요. 복사가 안 되면 아래 칸을 길게 눌러 전체 선택해 복사하세요.` : '아직 메모가 없어요. 설정에서 개발 모드를 켜면 화면 오른쪽 메모 버튼으로 남길 수 있어요.';
     $('memoCopy').textContent = nNew ? `새 메모 복사 (${nNew})` : '전체 다시 복사'; $('memoClearSent').textContent = `전달한 메모 지우기 (${nSent})`; $('memoClearSent').disabled = !nSent;
@@ -5452,12 +5457,32 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   // moving your save between devices or addresses: every stored key as one text code you copy out and paste back in
   let xferMode = null, xferAsk = false;
   const XFER_TAG = 'SEVENSEAS1:';
+  function validBackup(o) {
+    const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+    if (!obj(o) || !o['isl-camp']) return false;
+    try {
+      for (const [k,raw] of Object.entries(o)) {
+        if (!k.startsWith('isl-') || typeof raw !== 'string') return false;
+        const v = JSON.parse(raw);
+        if (k === 'isl-camp' && (!obj(v) || !Object.keys(v).length ||
+          Object.values(v).some(n => !Number.isInteger(n) || n<0 || n>3))) return false;
+        if (k === 'isl-meta' && (!obj(v) || ['owned','wonWith'].some(f=>f in v && !Array.isArray(v[f])) ||
+          ['equip','ach'].some(f=>f in v && !obj(v[f])) || ('pearls' in v && !Number.isFinite(v.pearls)))) return false;
+        if (k === 'isl-memos' && (!Array.isArray(v) || !v.every(obj))) return false;
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  $('xferBox').addEventListener('input', () => {
+    if (xferMode === 'imp') { xferAsk = false; $('xferGo').textContent = '가져오기'; }
+  });
   function xferCode() {
-    const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('isl-')) o[k] = localStorage.getItem(k); } } catch (e) {}
+    const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('isl-')) o[k] = localStorage.getItem(k); } } catch (e) { return null; }
+    if (!validBackup(o)) return null;
     return XFER_TAG + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   }
   const xferShow = (mode, text, btn, note) => { xferMode = mode; xferAsk = false; $('xferBox').hidden = $('xferRow').hidden = false; $('xferBox').value = text; $('xferBox').readOnly = mode === 'exp'; $('xferGo').textContent = btn; $('xferNote').textContent = note; };
-  $('expBtn').addEventListener('click', () => { feel('tick'); xferShow('exp', xferCode(), '복사', '아래 코드를 복사해서 다른 기기·주소의 설정 > 가져오기에 붙여 넣으세요. 메모장이나 카톡 나에게 보내기에 저장해 두면 백업도 돼요.'); });
+  $('expBtn').addEventListener('click', () => { feel('tick'); const code = xferCode(); if (!code) { toast('기록을 읽지 못해 백업을 만들 수 없어요'); return; } xferShow('exp', code, '복사', '아래 코드를 복사해서 다른 기기·주소의 설정 > 가져오기에 붙여 넣으세요. 메모장이나 카톡 나에게 보내기에 저장해 두면 백업도 돼요.'); });
   $('impBtn').addEventListener('click', () => { feel('tick'); xferShow('imp', '', '가져오기', '내보내기로 받은 코드를 아래에 붙여 넣고 가져오기를 누르세요. 이 기기의 지금 기록은 코드의 기록으로 바뀌어요.'); setTimeout(() => $('xferBox').focus(), 50); });
   $('xferGo').addEventListener('click', () => {
     const ta = $('xferBox');
@@ -5465,9 +5490,34 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       try { navigator.clipboard.writeText(ta.value).then(done, fb); } catch (e) { fb(); } return; }
     const raw = ta.value.trim(); let o = null;
     try { if (!raw.startsWith(XFER_TAG)) throw 0; o = JSON.parse(decodeURIComponent(escape(atob(raw.slice(XFER_TAG.length))))); } catch (e) { toast('코드가 올바르지 않아요. 내보내기로 받은 코드를 그대로 붙여 넣어 주세요'); return; }
-    const keys = Object.keys(o).filter(k => k.startsWith('isl-')); if (!keys.length) { toast('코드 안에 기록이 없어요'); return; }
-    if (!xferAsk) { xferAsk = true; $('xferGo').textContent = '한 번 더 누르면 바꿔요'; return; }
-    try { const old = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('isl-')) old.push(k); } old.forEach(k => localStorage.removeItem(k)); keys.forEach(k => localStorage.setItem(k, o[k])); } catch (e) { toast('저장 공간에 쓸 수 없어요'); return; }
+    if (!validBackup(o)) { toast('기록 형식을 확인해 주세요. 기존 기록은 그대로예요'); return; }
+    if (xferAsk !== raw) { xferAsk = raw; $('xferGo').textContent = '한 번 더 누르면 바꿔요'; return; }
+    xferAsk = false;
+    $('xferGo').textContent = '가져오기';
+    const old = new Map(), written = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k?.startsWith('isl-')) old.set(k,localStorage.getItem(k));
+      }
+      // Keep all old keys until every new value fits.
+      for (const [k,v] of Object.entries(o)) {
+        localStorage.setItem(k,v);
+        written.push(k);
+      }
+      for (const k of old.keys()) if (!(k in o)) {
+        localStorage.removeItem(k);
+        written.push(k);
+      }
+    } catch (e) {
+      let restored = true;
+      for (const k of written.reverse()) {
+        try { if (old.has(k)) localStorage.setItem(k,old.get(k)); else localStorage.removeItem(k); }
+        catch (err) { restored = false; }
+      }
+      toast(restored ? '저장 실패 · 기존 기록을 유지했어요' : '복원 실패 · 백업 코드를 보관해 주세요');
+      return;
+    }
     toast('기록을 가져왔어요. 다시 불러올게요'); setTimeout(() => location.reload(), 700);
   });
   $('musBtn').addEventListener('click', gesture(() => { musOn = !musOn; store.set('mus', musOn); paintSnd(); }));
@@ -6717,7 +6767,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
         { t: '화선 버튼으로 장전하고 초승달 진의 배 한 척에 보내세요. 불이 옆 배로 번져요.', until: 'secs:14' },
         { t: '불길이 번진 틈에 가운데 산 마르틴 호를 점령하세요.', focus: 'K', until: 'never' },
       ] },
-    { id: 'nxv', name: '바사 호 (특수)', place: '스톡홀름 군도', race: 'iron', foes: [[2, 'iron', 0, 140]], special: true,
+    { id: 'nxv', name: '바사 호 (선택)', place: '스톡홀름 군도', race: 'iron', foes: [[2, 'iron', 0, 140]], special: true,
       brief: '1628년, 스웨덴 왕 구스타브 2세 아돌프는 포갑판이 두 층인 세계 최강의 전함 바사 호를 원했다. 너무 많은 대포를 올린 바사 호는 첫 항해에서 항구를 나서자마자 돌풍에 기울어 가라앉았다. 역사를 바꿔라. 돌풍마다 배를 가볍게 하며 바사 호를 바다까지 데려가, 봉쇄 함대를 꺾어라.',
       learn: ['바사 호는 군도의 물길을 따라 스스로 나아가요(점선). 바사 호는 병력이 늘지 않아요', '22초마다 돌풍이 와요(6초 전 예고). 그때 바사 호 병력이 50을 넘으면 뒤집혀 실패예요', '돌풍 전엔 병력을 곁의 섬에 내리고, 지나가면 다시 태우세요. 바다로 나오면 돌풍이 멎어요. 그때 가득 실어 봉쇄 함대를 치세요'],
       size: [460, 820], land: [[-90, 110, 175], [40, 420, 70], [430, 260, 80], [130, 640, 62], [450, 520, 62], [-40, 820, 110]],
@@ -7690,10 +7740,10 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     { id: 'africa', name: '아프리카 연안', lon: 3, lat: 2, desc: '해류와 여울, 강과 사막이 길을 가른다. 원정 1부의 마지막 무대이자 2부로 건너가는 다리.', missions: AFRICA },
     { id: 'carib', name: '카리브해', lon: -72, lat: 16, desc: '원정 2부. 산호초와 무역풍, 허리케인과 해적의 바다. 물량보다 길목을 읽는 자가 이긴다.', missions: CARIB },
     { id: 'europe', name: '북유럽 바다', lon: 12, lat: 57, desc: '원정 3부. 바이킹 롱십에서 넬슨의 전열함까지, 거친 북해와 발트해의 천 년. 얼음과 안개, 좁은 해협이 승패를 가른다.', missions: NORTH },
-    { id: 'pacific', name: '태평양', lon: -160, lat: 8, soon: 18, desc: '가장 넓은 바다. 끝없는 섬과 태풍이 기다린다.' },
-    { id: 'america', name: '아메리카 대륙', lon: -100, lat: 38, soon: 15, desc: '두 대양을 잇는 거대한 대륙의 전장.' },
-    { id: 'arctic', name: '북극해', lon: 20, lat: 78, soon: 12, desc: '얼어붙은 바다. 빙산이 길을 막고 혹한이 생산을 늦춘다.' },
-    { id: 'antarctic', name: '남극해', lon: 60, lat: -68, soon: 12, desc: '눈보라와 유빙 사이의 마지막 전장.' },
+    { id: 'pacific', name: '태평양', lon: -160, lat: 8, soon: true, desc: '가장 넓은 바다. 끝없는 섬과 태풍이 기다린다.' },
+    { id: 'america', name: '아메리카 대륙', lon: -100, lat: 38, soon: true, desc: '두 대양을 잇는 거대한 대륙의 전장.' },
+    { id: 'arctic', name: '북극해', lon: 20, lat: 78, soon: true, desc: '얼어붙은 바다. 빙산이 길을 막고 혹한이 생산을 늦춘다.' },
+    { id: 'antarctic', name: '남극해', lon: 60, lat: -68, soon: true, desc: '눈보라와 유빙 사이의 마지막 전장.' },
   ];
   // Part 1 (Mediterranean, Middle East, Africa) is hand-made since the 2026-10 rework: each mission sets its own opponents.
   // coarse coastlines for the globe [lon, lat]
@@ -8232,14 +8282,19 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   }
 
   // ----- campaign progress -----
-  const regionCleared = r => !!r.missions && r.missions.every(m => prog[m.id] > 0);
+  const regionCleared = r => !!r.missions && r.missions.every(m => m.special || prog[m.id] > 0);
   // Africa was rebuilt (new mission ids); players who had cleared the old Africa keep the Caribbean open
   const trainingDone = () => TRAINING.missions.every(m => prog[m.id] > 0);
   if (!prog.asiaV2) { if (trainingDone()) prog.oldAsia = 1; prog.asiaV2 = 1; store.set('camp', prog); }
   const regionOpen = i => !!REGIONS[i].missions && (i === 0 || devOn || regionCleared(REGIONS[i - 1]) || (REGIONS[i - 1].id === 'africa' && !!prog.oldAfrica)
     || (REGIONS[i - 1].id === 'med' && !!prog.oldMed) || (REGIONS[i - 1].id === 'mideast' && !!prog.oldMe)
     || (REGIONS[i - 1].id === 'asia' && !!prog.oldAsia));   // cleared the old Asia (now basic training) before the rebuild: the Mediterranean stays open
-  const missionOpen = (r, j) => j === 0 || devOn || prog[r.missions[j - 1].id] > 0 || !!r.missions[j - 1].special;
+  const missionOpen = (r, j) => devOn || prog[r.missions[j].id] > 0 ||
+    r.missions.slice(0, j).every(m => m.special || prog[m.id] > 0);
+  function recommendedMission(r) {
+    const pending = r?.missions?.filter((m,j) => !prog[m.id] && missionOpen(r,j));
+    return pending?.find(m => !m.special) || pending?.[0];
+  }
   const regionStars = r => (r.missions || []).reduce((s, m) => s + (prog[m.id] || 0), 0);
   const totalStars = () => REGIONS.reduce((s, r) => s + regionStars(r), 0);
   const maxStars = () => REGIONS.reduce((s, r) => s + (r.missions ? r.missions.length * 3 : 0), 0);
@@ -8247,7 +8302,9 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   const openCount = () => REGIONS.filter((_, i) => regionOpen(i)).length;
   function nextMission(m) {
     const r = regionOf(m), j = r.missions.indexOf(m);
-    if (j < r.missions.length - 1) return r.missions[j + 1];
+    const next = r.missions.slice(j + 1).find(n => !n.special);
+    if (next && missionOpen(r, r.missions.indexOf(next))) return next;
+    if (!regionCleared(r)) return recommendedMission(r);
     if (r === TRAINING) return null;
     const i = REGIONS.indexOf(r) + 1;
     return i < REGIONS.length && regionOpen(i) ? REGIONS[i].missions[0] : null;
@@ -8316,6 +8373,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     if (m.bonus) { const h = nodes.find(n => n.owner === 1); if (h) h.count += m.bonus; }
     if (Tn.neutral) for (const n of nodes) if (n.owner === 0) n.count = Math.round(n.count * Tn.neutral);
     finishMap(false);
+    // Keep the supply port and flagship above the first tutorial card.
+    if (m.id === 'ea11' && H > W) lookAt(230, 565, Math.min(1, VH() / 530));
     waves = (m.waves || []).map(w => ({ ...w }));
     convoys = []; punishAt = 0; punishCd = 0; pops = [];
     const sp = RULES.turtle ? ['turtle', RULES.turtle] : RULES.fire ? ['fire', RULES.fire] : null;
@@ -9195,6 +9254,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       $('endStars').hidden = !ok; $('endStars').innerHTML = starHtml(r.stars); showWhy($('endWhy'), r, ok && r.got != null);
       $('endText').textContent = !ok ? (reason || '다시 도전해 보세요.')
         : lateLoss ? lateLoss
+        : mission.id === 'nx11' && regionCleared(regionOf(mission)) && !prog.nxv ? '북유럽 일반 임무 완수! 지도에서 바사 호에도 도전해 보세요.'
         : r.opened ? `${rn}${eul(rn)} 모두 깼어요. 새 지역이 열렸어요!`
         : r.next ? `다음 임무: ${r.next.name}` : `${rn}의 마지막 임무를 깼어요.`;
       if (ok && mission.epilogue) $('endText').textContent = mission.epilogue + ' ' + $('endText').textContent;
@@ -9350,15 +9410,15 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   function renderSheet() {
     const sh = $('sheet'); sh.innerHTML = '';
     if (gs.sel === null) {
-      sh.append(el('h2', null, '원정 항로'), el('p', 'sheet-note', '한 바다의 임무를 모두 마치면 다음 항로가 열려요.'));
+      sh.append(el('h2', null, '원정 항로'), el('p', 'sheet-note', '한 바다의 일반 임무를 모두 마치면 다음 항로가 열려요.'));
       REGIONS.forEach((r, i) => {
         const st = regionState(i), b = el('button', 'rrow ' + st); b.type = 'button';
         const dot = el('i',null,String(i+1).padStart(2,'0'));
         const nm = el('span', null, r.name);
         if (st==='open'||st==='done') {
-          const next=r.missions.find(m=>!prog[m.id]);
-          nm.append(el('span','seaNext',next ? '다음 · '+next.name : '모든 임무 완수'));
-          b.style.setProperty('--mapped',100*r.missions.filter(m=>prog[m.id]).length/r.missions.length+'%');
+          const next=recommendedMission(r), main=r.missions.filter(m=>!m.special);
+          nm.append(el('span','seaNext',next?.special ? '일반 임무 완수 · '+next.name : next ? '다음 · '+next.name : '모든 임무 완수'));
+          b.style.setProperty('--mapped',100*main.filter(m=>prog[m.id]).length/main.length+'%');
         }
         const right = el('small', null, st === 'soon' ? '준비 중' : st === 'locked' ? '잠김' : `★ ${regionStars(r)}/${r.missions.length * 3}`);
         b.append(dot, nm, right); b.addEventListener('click', () => selectRegion(i)); sh.append(b);
@@ -9372,7 +9432,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     sh.append(el('p', 'sheet-note', r.desc));
     if ((st === 'open' || st === 'done') && CHARTS[r.id]) { sh.append(el('p', 'sheet-note', '항해도를 펼치는 중…')); return; }   // the chart takes over; no list flash
     if (STORY[r.id] && st !== 'soon' && st !== 'locked') { const rb = el('button', 'ghost story-btn', '▶ 이야기 다시 보기'); rb.type = 'button'; rb.addEventListener('click', gesture(() => showIntro(r, () => showCamp(r.id)))); sh.append(rb); }
-    if (st === 'soon') { sh.append(el('p', 'sheet-lock', `준비 중이에요. 다음 업데이트에서 열려요. (임무 ${r.soon}개 예정)`)); return; }
+    if (st === 'soon') { sh.append(el('p', 'sheet-lock', '항로 준비 중')); return; }
     if (st === 'locked') sh.append(el('p', 'sheet-lock', `${REGIONS[i - 1].name}${eul(REGIONS[i - 1].name)} 모두 깨면 열려요.`));
     if (r.more) sh.append(el('p', 'sheet-note', `지금은 임무 ${r.missions.length}개가 열려 있어요. 나머지 ${r.more}개는 다음 업데이트에서 이어져요.`));
     r.missions.forEach((m, j) => {
@@ -9428,7 +9488,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     const C = CHARTS[chartKey(chart.r)], v = chartView(), r = chart.r;
     chart.kMin = Math.max(v.w / ((C.box[1] - C.box[0]) * chart.cos), (v.h - v.top - v.bot) / (C.box[3] - C.box[2]));
     chart.k = chart.kMin;
-    const j = r.missions.findIndex((m, jj) => missionOpen(r, jj) && !prog[m.id]), m = r.missions[j >= 0 ? j : r.missions.length - 1];
+    const j = r.missions.indexOf(recommendedMission(r)), m = r.missions[j >= 0 ? j : r.missions.length - 1];
     const at = m && m.at || [(C.box[0] + C.box[1]) / 2, (C.box[2] + C.box[3]) / 2];
     chart.lon = at[0]; chart.lat = at[1];
     // Keep the opening route in view without moving its first flag offscreen.
@@ -9457,7 +9517,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     chart.spy=false; chart.lpA=0; chart.lpHit=null;
     $('spyToggle').setAttribute('aria-pressed','false');
     buildChartList(r);
-    requestAnimationFrame(() => { chartFit(); chartClamp(); lensLayout(); scrollToCard(chart.focus, false); });
+    requestAnimationFrame(() => { chartFit(); chartClamp(); lensLayout(); });
     chartFit(); chartClamp();
   }
   $('spyToggle').onclick=()=>{
@@ -9467,7 +9527,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   };
   function buildChartList(r) {
     const box = $('chartList'); box.innerHTML = ''; box.append(el('div', 'pad'));
-    let nextJ = r.missions.findIndex((m, j) => missionOpen(r, j) && !prog[m.id]); if (nextJ < 0) nextJ = r.missions.length - 1;
+    let nextJ = r.missions.indexOf(recommendedMission(r)); if (nextJ < 0) nextJ = r.missions.length - 1;
     chart.focus = nextJ; chart.cards = [];
     r.missions.forEach((m, j) => {
       const open = missionOpen(r, j), stars = prog[m.id] || 0;
@@ -9475,22 +9535,38 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       const nm = el('span', 'nm'); nm.append(el('b', null, m.name), el('span', null, r===TRAINING ? goalBrief(m) : m.place+' · '+goalBrief(m)));
       const right = el('span', 'stars'); if (open) right.innerHTML = starHtml(stars); else right.textContent = '잠김';
       b.append(el('span', 'no', String(j + 1)), nm, right);
-      b.addEventListener('click', gesture(() => { feel('tick'); chart.focus = j; markCard(); showBrief(m); }));
-      box.append(b); chart.cards.push(b);
+      b.addEventListener('click', gesture(() => { feel('tick'); chart.focus = j; markCard(); scrollToCard(j,false); showBrief(m); }));
+      const slot=el('div','chart-slot');
+      slot.append(b);box.append(slot);chart.cards.push(b);
     });
     box.append(el('div', 'pad'));
-    markCard(); requestAnimationFrame(lensLayout);
+    markCard(); lensLayout();
   }
   // the lens: each card is magnified or bent by how far it sits from the middle of the glass
-  function lensLayout() {
-    const box = $('chartList'); if (!box || !chart.cards) return;
-    const h = box.clientHeight; if (!h) return;
-    box.firstElementChild.style.height='0px';
-    box.lastElementChild.style.height=Math.max(0,h-(chart.cards.at(-1)?.offsetHeight||62))+'px';
+  const dial=$('chartList');
+  function lensLayout(){
+    if(!chart.open || !chart.cards?.length || !dial.clientHeight)return;
+    chart.pitch=chart.cards[0].parentElement.offsetHeight;
+    scrollToCard(chart.focus,false);
   }
+  function paintDial(){
+    const pitch=chart.pitch, position=dial.scrollTop/pitch, span=Math.max(1.6,dial.clientHeight/(2*pitch));
+    const still=quietMotion.matches;
+    chart.cards.forEach((card,j)=>{
+      const delta=j-position, a=Math.min(1,Math.abs(delta)/span);
+      const tilt=-Math.sign(delta)*a*38;
+      const scale=1-.235*Math.pow(a,1.35);
+      const shift=-Math.sign(delta)*pitch*.26*a*a;
+      card.style.transform=still||a<.008?'':'perspective(560px) translateY('+shift+'px) rotateX('+tilt+'deg) scale('+scale+')';
+      card.style.filter=still||a<.64?'':'blur('+((a-.64)*1.15)+'px)';
+      card.parentElement.style.opacity=String(1-.29*a*a);
+    });
+    return Math.max(0,Math.min(chart.cards.length-1,Math.round(position)));
+  }
+  quietMotion.addEventListener?.('change',()=>{if(chart.open)paintDial()});
   // pull the sheet up for a bigger lens, down for more map; the map refits around the chosen mission
   { const hd = $('csHandle'), sh = $('chartSheet'); let dr = null;
-    const refit = () => { const m = chart.r && chart.r.missions[chart.focus]; const k0 = chart.k / (chart.kMin || chart.k); chartFit(); chart.k = chart.kMin * Math.max(1, k0); if (m && m.at) { chart.lon = m.at[0]; chart.lat = m.at[1]; } chartClamp(); lensLayout(); scrollToCard(chart.focus, false); };
+    const refit = () => { if(!chart.open)return; const m = chart.r && chart.r.missions[chart.focus]; const k0 = chart.k / (chart.kMin || chart.k); chartFit(); chart.k = chart.kMin * Math.max(1, k0); if (m && m.at) { chart.lon = m.at[0]; chart.lat = m.at[1]; } chartClamp(); lensLayout(); };
     hd.addEventListener('pointerdown', e => { try { hd.setPointerCapture(e.pointerId); } catch (_) {} dr = { y: e.clientY, h: sh.offsetHeight, moved: false }; sh.classList.add('drag'); });
     hd.addEventListener('pointermove', e => { if (!dr) return; const dy = e.clientY - dr.y; if (Math.abs(dy) > 4) dr.moved = true;
       const H = sh.parentElement.clientHeight; sh.style.setProperty('--csh', Math.max(H * 0.26, Math.min(H * 0.72, dr.h - dy)) + 'px'); lensLayout(); });
@@ -9499,24 +9575,34 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
       sh.style.setProperty('--csh', big ? Math.round(H * 0.64) + 'px' : ''); hd.querySelector('span').textContent = big ? '끌어서 접기' : '끌어서 펼치기';
       setTimeout(refit, 280); };
     hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
-    window.addEventListener('resize', () => { if (chart.open) requestAnimationFrame(lensLayout); });
+    window.addEventListener('resize', () => { if (chart.open) requestAnimationFrame(()=>{if(chart.open)refit()}); });
   }
   function markCard() {
     $('legCount').textContent='임무 '+(chart.focus+1)+' / '+chart.cards.length;
     (chart.cards || []).forEach((c, j) => c.classList.toggle('focus', j === chart.focus)); }
   function scrollToCard(j, smooth = true) {
-    const c = chart.cards && chart.cards[j], box = $('chartList'); if (!c) return;
-    chart.quietScroll = time + 0.8;   // the list moved by itself: don't let that move the map back
-    box.scrollTo({ top: c.offsetTop, behavior: smooth ? 'smooth' : 'auto' });
+    if(!chart.cards?.[j])return;
+    const animate=smooth&&!quietMotion.matches;
+    chart.turning=animate;
+    chart.manual=false;
+    dial.scrollTo({top:j*chart.pitch,behavior:animate?'smooth':'instant'});
+    paintDial();
   }
-  // scrolling the cards lights up the top mission's flag and glides the map to it
-  for(const ev of ['pointerdown','wheel','keydown'])$('chartList').addEventListener(ev,()=>{chart.quietScroll=0},{passive:true});
-  $('chartList').addEventListener('scroll', () => {
-    if (!chart.open || time < (chart.quietScroll || 0)) return;
-    const box = $('chartList'), mid = box.scrollTop; let best = -1, bd = 1e9;
-    (chart.cards || []).forEach((c, j) => { const d = Math.abs(c.offsetTop - mid); if (d < bd) { bd = d; best = j; } });
-    if (best >= 0 && best !== chart.focus) { chart.focus = best; markCard(); const m = chart.r.missions[best]; if (m.at) chart.glide = { lon: m.at[0], lat: m.at[1] }; }
-  }, { passive: true });
+  for(const ev of ['pointerdown','wheel','keydown','touchstart'])
+    dial.addEventListener(ev,()=>{chart.turning=false;chart.manual=true},{passive:true});
+  let lastDial=-Infinity;
+  dial.addEventListener('scroll',()=>{
+    if(!chart.open||!chart.pitch||!dial.clientHeight)return;
+    const j=paintDial();
+    if(chart.turning && j!==chart.focus)return;
+    chart.turning=false;
+    if(j===chart.focus)return;
+    chart.focus=j;markCard();
+    const m=chart.r.missions[j];
+    if(m.at)chart.glide={lon:m.at[0],lat:m.at[1]};
+    const now=performance.now();
+    if(chart.manual && now-lastDial>95){lastDial=now;feel('dial')}
+  },{passive:true});
   function closeChart() {
     chart.open = false; chart.glide = null; chartCv.hidden = true; chartCv.classList.remove('on'); $('chartTop').hidden = true;
     globe.hidden = false; $('sheet').hidden = false; $('sheet').style.visibility = ''; gs.dive = null; gs.zoom = 1; gs.fade = 0; document.querySelector('#camp .camp-top').hidden = false; $('chartSheet').hidden = true;
@@ -9598,7 +9684,8 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     g.lineCap = 'round';
     // only the way you have come (faint) and the next leg (bold, moving) are drawn, so seas full of battles stay readable
     for (let a = 1; a < P.length; a++) {
-      const A = P[a - 1], B = P[a], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, nx = -(B.y - A.y) * 0.15, ny = (B.x - A.x) * 0.15;
+      const B = P[a], A = P[a > 1 && r.missions[P[a-1].j].special ? a-2 : a-1], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, nx = -(B.y - A.y) * 0.15, ny = (B.x - A.x) * 0.15;
+      if (!done(A.j)) continue;
       const sailed = done(B.j), nextLeg = !sailed && done(A.j) && missionOpen(r, B.j);
       if (!sailed && !nextLeg) continue;
       if (nextLeg) { g.setLineDash([5, 6]); g.lineDashOffset = -time * 14; g.strokeStyle = 'rgba(255,210,122,0.95)'; g.lineWidth = 2.6; }
@@ -9693,7 +9780,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     if (chart.lpHit && Math.hypot(chart.lpHit.x - x, chart.lpHit.y - y) < chart.lpHit.r) best = { j: chart.lpHit.j, m: chart.lpHit.m, open: chart.lpHit.open };
     if (!best) return;
     chart.focus = best.j; markCard(); scrollToCard(best.j);
-    if (!best.open) { feel('deny'); toast('앞 임무를 깨면 열려요'); return; }
+    if (!best.open) { feel('deny'); toast('앞의 일반 임무를 마치면 열려요'); return; }
     feel('tick'); showBrief(best.m);
   }));
   chartCv.addEventListener('pointercancel', e => { chart.ptrs.delete(e.pointerId); chart.drag = null; chart.pinch = null; });
@@ -9897,7 +9984,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     { id: 'vasa', name: '바사 호 구조', desc: '바사 호를 바다까지 데려가 봉쇄 함대를 꺾기', r: 40, end: c => c.win && mission && mission.id === 'nxv' },
     { id: 'icemarch', name: '빙판 행군', desc: '얼어붙은 해협에서 얼음이 다 녹기 전에 이기기', r: 40, end: c => c.win && mission && mission.id === 'nx6' && !gst.iceGone },
     { id: 'nelson', name: '넬슨의 망원경', desc: '코펜하겐 해전에서 신호를 못 본 척하고 휴전으로 이기기', r: 50, end: c => c.win && mission && mission.id === 'nx11' && !!gst.nelson },
-    { id: 'europe', name: '북유럽 정복', desc: '북유럽 바다 임무 모두 깨기', r: 100, any: () => regionCleared(REGIONS[5]) },
+    { id: 'europe', name: '북유럽 정복', desc: '바사 호를 포함한 북유럽 임무 12개 모두 깨기', r: 100, any: () => REGIONS[5].missions.every(m => prog[m.id] > 0) },
     { id: 'africa', name: '아프리카 정복', desc: '아프리카 연안 임무 모두 깨기', r: 90, any: () => regionCleared(REGIONS[3]) },
     { id: 'conquest', name: '완전 점령', desc: '승리 후 계속 싸워 모든 거점을 차지하기', r: 40, end: c => c.conquest },
     { id: 'races5', name: '선단 탐험가', desc: '서로 다른 선단 5개로 이기기', r: 40, any: () => meta.wonWith.length >= 5 },
@@ -10290,7 +10377,7 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
   $('achBtn').addEventListener('click', gesture(showAch));
   function paintHomeMeta() {
     const sector=REGIONS.find(r=>r.id===frontier());
-    const upcoming=sector?.missions?.find((m,i)=>!prog[m.id]&&missionOpen(sector,i));
+    const upcoming=recommendedMission(sector);
     $('homeRoute').textContent=upcoming?sector.name+'  /  '+upcoming.name:'원정 지도 보기';
     $('pearlHome').textContent = `진주 ${meta.pearls}`;
     $('achHome').textContent = `${ACH.filter(a => meta.ach[a.id]).length}/${ACH.length} 달성`;
@@ -10335,4 +10422,9 @@ return { fleet, oneShip, troops, shore, eraOf, MSTYLE };
     timer = setTimeout(bye, 3300); }
 })();
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));</script></body></html>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{
+  let checked=Date.now();
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden && Date.now()-checked>60000){checked=Date.now();r.update().catch(()=>{});}
+  });
+}).catch(()=>{}));</script></body></html>

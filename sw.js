@@ -1,5 +1,5 @@
-// v108 · network first, with an offline copy of the game in this scope
-const C = 'seven-seas-v108';
+// v110 · network first, with an offline copy of the game in this scope
+const C = 'seven-seas-v110';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const scope = self.registration.scope;
 const assets = new Set(FILES.map(file => new URL(file, scope).href));
@@ -7,8 +7,14 @@ const assets = new Set(FILES.map(file => new URL(file, scope).href));
 self.addEventListener('install', event => {
   // A failed update must leave the last working offline version in place.
   event.waitUntil((async () => {
+    const fresh = !(await caches.has(C));
     const cache = await caches.open(C);
-    await cache.addAll(FILES.map(file => new Request(new URL(file, scope), { cache: 'reload' })));
+    try {
+      await cache.addAll(FILES.map(file => new Request(new URL(file, scope), { cache: 'reload' })));
+    } catch (error) {
+      if (fresh) await caches.delete(C);
+      throw error;
+    }
     await self.skipWaiting();
   })());
 });
